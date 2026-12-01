@@ -19,6 +19,7 @@ import { passwordResetController } from "./controllers/passwordReset";
 export function createApp(): Express {
 	const app = express();
 
+	app.get("/health", healthController);
 	app.use(cookieParser());
 	app.use(bodyParser.urlencoded({ extended: true }));
 	// TODO: re-enable when we have a domain to prevent CSRF
@@ -85,8 +86,6 @@ export function createApp(): Express {
 
 	const asyncHandler = (fn: (req: express.Request, res: express.Response) => Promise<any>) =>
 		(req: express.Request, res: express.Response, next: express.NextFunction) => Promise.resolve(fn(req, res)).catch(next);
-
-	app.get("/health", healthController);
 
 	app.use("/login", loginController);
 	app.use("/register", registerController);

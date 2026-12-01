@@ -1,5 +1,5 @@
 import request from "supertest";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import User from "../src/schemas/user.schema";
 
@@ -19,10 +19,28 @@ describe("User role parsing", () => {
 });
 
 describe("GET /health", () => {
-	it("returns 200 and health status", async () => {
+	it("returns an uncached liveness response without authentication", async () => {
 		const response = await request(createApp()).get("/health").expect(200);
 
-		expect(response.body).toHaveProperty("status", "ok");
+		expect(response.headers["content-type"]).toMatch(/^application\/json/);
+		expect(response.headers["cache-control"]).toBe("no-store");
+		expect(response.body).toEqual({ status: "up" });
+	});
+
+	it("does not contact the backend even when a login cookie is present", async () => {
+		const backendFetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Backend unavailable"));
+
+		try {
+			const response = await request(createApp())
+				.get("/health")
+				.set("Cookie", "JWT_TOKEN=unavailable-backend-test")
+				.expect(200);
+
+			expect(response.body).toEqual({ status: "up" });
+			expect(backendFetch).not.toHaveBeenCalled();
+		} finally {
+			backendFetch.mockRestore();
+		}
 	});
 });
 
