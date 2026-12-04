@@ -2,7 +2,10 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 
 export const confirmationController = async (req: Request, res: Response) => {
-	if (process.env.STRIPE_CHECKOUT_ENABLED !== "true") {
+	if (
+		process.env.STRIPE_CHECKOUT_ENABLED !== "true" &&
+		req.query.checkout === undefined
+	) {
 		return res.render("confirmation.njk");
 	}
 	if (!req.cookies.JWT_TOKEN) return res.redirect("/login");
