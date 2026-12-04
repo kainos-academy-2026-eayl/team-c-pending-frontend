@@ -80,6 +80,16 @@ describe("Stripe checkout", () => {
 		expect(fetch.mock.calls.some(([url]) => url.endsWith("/cancel"))).toBe(
 			false,
 		);
+		for (const origin of [undefined, "http://attacker.test"]) {
+			const cancellation = request(app)
+				.post("/checkout/cancel")
+				.set("Cookie", "JWT_TOKEN=test");
+			if (origin) cancellation.set("Origin", origin);
+			await cancellation.type("form").send({ checkoutID }).expect(403);
+		}
+		expect(fetch.mock.calls.some(([url]) => url.endsWith("/cancel"))).toBe(
+			false,
+		);
 		await request(app)
 			.post("/checkout/cancel")
 			.set("Cookie", "JWT_TOKEN=test")
