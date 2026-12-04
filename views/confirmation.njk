@@ -2,9 +2,18 @@
 {% block title %}Confirmation Page{% endblock %}
 {% block content %}
 <main class="max-w-2xl mx-auto px-4 py-12 text-center">
+    {% if checkout and checkout.state != "paid" %}
+    <h2 class="text-3xl font-bold text-gray-900 mb-4">
+        {% if checkout.state == "cancelled" %}Your checkout was cancelled{% else %}Your payment is being confirmed{% endif %}
+    </h2>
+    <p class="text-gray-600 mb-8">
+        {% if checkout.state == "cancelled" %}Your items have been returned to your basket.{% else %}Your order is not confirmed yet. Refresh this page to check again.{% endif %}
+    </p>
+    {% else %}
     <h2 class="text-3xl font-bold text-gray-900 mb-4">Your order is confirmed</h2>
     <p class="text-gray-600 mb-3">Thank you for shopping with Pending Studios!</p>
     <p class="text-gray-600 mb-8">We will contact you when your order is dispatched.</p>
+    {% endif %}
     <a class="inline-block px-6 py-3 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium" href="/products">Continue shopping</a>
 </main>
 {% endblock %}

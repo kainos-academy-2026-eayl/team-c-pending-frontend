@@ -113,6 +113,38 @@ After clicking **Use this template** on GitHub and creating your own repository:
 
 Never commit your `.env` file. It is already listed in [.gitignore](.gitignore); `.env.example` is the committed template that documents which variables are needed.
 
+### Local Stripe test checkout
+
+For the test-only backend integration, set these frontend environment variables:
+
+```text
+STRIPE_CHECKOUT_ENABLED=true
+STRIPE_FRONTEND_ORIGIN=http://localhost:3101
+API_ADDRESS=http://localhost:3100
+PORT=3101
+```
+
+The origin must match the browser URL and the backend's
+`STRIPE_FRONTEND_ORIGIN`. Follow the backend's local Stripe instructions and
+keep the Stripe CLI webhook listener running. Checkout redirects to Stripe's
+hosted test page; the confirmation page waits for a verified payment rather
+than treating the browser redirect as proof of payment. Backing out of Stripe
+shows a confirmation button to cancel the checkout and release reserved stock;
+otherwise the reservation is released when the session expires.
+
+Start the frontend from this directory:
+
+```sh
+set -a
+source .env.stripe.local
+set +a
+npm run dev
+```
+
+Then open <http://localhost:3101>, register or sign in, add an available product
+to the basket, and choose checkout. Use a Stripe test card from the Pending
+Studios sandbox; never use a real card.
+
 ## Scripts
 
 | Script | Command | What it does |
