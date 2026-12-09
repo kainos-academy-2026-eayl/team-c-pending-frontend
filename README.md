@@ -155,6 +155,13 @@ Studios sandbox; never use a real card.
 | `npm start` | `node dist/index.js` | Runs the built output. Requires `npm run build` first. |
 Before pushing, run `npm run typecheck` and `npm run build`.
 
+## Secret scanning
+
+The [Secret scanning workflow](.github/workflows/gitleaks.yml) runs Gitleaks
+on every opened, reopened, or updated pull request. It scans all commits unique
+to the pull request, not just the final files, and fails if a secret is detected.
+Findings are redacted in the job logs. No Gitleaks license secret is required.
+
 ## Project structure
 
 ```
