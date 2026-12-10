@@ -21,6 +21,11 @@ export function createApp(): Express {
 
 	app.disable("x-powered-by");
 
+	app.use((_req, res, next) => {
+		res.setHeader("Referrer-Policy", "same-origin");
+		next();
+	});
+
 	app.get("/health", healthController);
 	app.use(cookieParser());
 	app.use(bodyParser.urlencoded({ extended: true }));
