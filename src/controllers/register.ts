@@ -68,7 +68,11 @@ router.post("/", async (req: Request, res: Response) => {
 
     const data = ResponseFormat.parse(await response.json());
 
-    res.cookie("JWT_TOKEN", data.accessToken, { httpOnly: true });
+    res.cookie("JWT_TOKEN", data.accessToken, {
+        httpOnly: true,
+        sameSite: "strict",
+        secure: process.env.NODE_ENV === "production",
+    });
 
     res.redirect("/");
 });

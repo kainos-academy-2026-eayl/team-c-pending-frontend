@@ -15,6 +15,7 @@ import bodyParser from "body-parser";
 import "dotenv/config";
 import User from "./schemas/user.schema";
 import { passwordResetController } from "./controllers/passwordReset";
+import { generateToken, verify as verifyCsrfToken } from "./util/csrf";
 
 export function createApp(): Express {
 	const app = express();
@@ -22,24 +23,6 @@ export function createApp(): Express {
 	app.get("/health", healthController);
 	app.use(cookieParser());
 	app.use(bodyParser.urlencoded({ extended: true }));
-	// TODO: re-enable when we have a domain to prevent CSRF
-	// app.use((req, res, next) => {
-	// 	if (["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
-	// 		const origin = req.get("Origin");
-	// 		const host = req.get("host");
-	// 		if (!origin || !host) {
-	// 			return res.sendStatus(403);
-	// 		}
-	// 		try {
-	// 			if (new URL(origin).origin !== new URL(`${req.protocol}://${host}`).origin) {
-	// 				return res.sendStatus(403);
-	// 			}
-	// 		} catch {
-	// 			return res.sendStatus(403);
-	// 		}
-	// 	}
-	// 	next();
-	// });
 	app.use(async (req, res, next) => {
 		if (req.cookies.JWT_TOKEN) {
 			const token = req.cookies.JWT_TOKEN;
@@ -57,22 +40,43 @@ export function createApp(): Express {
 				}
 			}
 		}
+		res.locals.csrfToken = generateToken(req.cookies.JWT_TOKEN || "anonymous");
 		next();
 	});
+	app.use((req, res, next) => {
+		if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
+			return next();
+		}
+		const mutationPath = /^\/(login|register|logout|checkout|basket)\/?$/
+			.test(req.path)
+			|| /^\/products\/[^/]+\/add_review\/?$/.test(req.path)
+			|| /^\/admin\/(?:products\/new|(?:customer|customers)\/[^/]+\/delete|customers\/[^/]+|products\/[^/]+(?:\/visibility)?)\/?$/
+				.test(req.path);
+		if (!mutationPath) {
+			return next();
+		}
 
-	// TODO: once we have a domain then we need to uncomment this code to prevent links to our form endpoints from other pages
-	// app.use((req, res, next) => {
-	// 	const origin = req.get("Origin");
+		const origin = req.get("Origin");
+		const referer = req.get("Referer");
+		const requestUrl = `${req.protocol}://${req.get("host")}`;
+		const source = origin || referer;
+		if (source) {
+			try {
+				if (new URL(source).origin !== new URL(requestUrl).origin) {
+					return res.sendStatus(403);
+				}
+			} catch {
+				return res.sendStatus(403);
+			}
+		}
 
-	// 	if (
-	// 		["POST", "PUT", "PATCH", "DELETE"].includes(req.method) &&
-	// 		origin !== "https://app.example.com"
-	// 	) {
-	// 		return res.sendStatus(403);
-	// 	}
-
-	// 	next();
-	// });
+		const submittedToken = req.body?._csrf;
+		if (typeof submittedToken !== "string" ||
+			!verifyCsrfToken(req.cookies.JWT_TOKEN || "anonymous", submittedToken)) {
+			return res.sendStatus(403);
+		}
+		next();
+	});
 
 	const env = nunjucks.configure("views", {
 		autoescape: true,

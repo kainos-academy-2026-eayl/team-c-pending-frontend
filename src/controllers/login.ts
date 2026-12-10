@@ -59,7 +59,11 @@ router.post("/", async (req: Request, res: Response) => {
     }
 
     const user = User.parse(await userResponse.json());
-    res.cookie("JWT_TOKEN", data.accessToken, { httpOnly: true });
+    res.cookie("JWT_TOKEN", data.accessToken, {
+        httpOnly: true,
+        sameSite: "strict",
+        secure: process.env.NODE_ENV === "production",
+    });
 
     res.redirect(user.role === "admin" ? "/admin" : "/");
 });

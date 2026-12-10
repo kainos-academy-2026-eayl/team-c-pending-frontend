@@ -30,6 +30,7 @@
         <div class="space-y-4">
             {% for customer in customers %}
             <form class="bg-white border border-gray-200 rounded-lg p-6" action="/admin/customers/{{ customer.customerID }}?{{ filterQuery }}" method="post">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                 <fieldset class="border-b border-gray-200 pb-4 mb-4">
                     <legend class="text-lg font-semibold text-gray-900 mb-4">CustomerID: {{ customer.customerID }} ({{ customer.role }})</legend>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -63,6 +64,7 @@
             <h2 id="add-products-heading" class="text-2xl font-bold text-gray-900 mb-6">Add products</h2>
             <div class="bg-white border border-gray-200 rounded-lg p-6">
                 <form action="/admin/products/new" method="post">
+                    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                     <fieldset>
                         <legend class="text-lg font-semibold text-gray-900 mb-6">New product</legend>
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
@@ -205,6 +207,7 @@
                 <fieldset>
                     <legend class="text-lg font-semibold text-gray-900 mb-6">ProductID: {{ product.productID }}</legend>
                     <form action="/admin/products/{{ product.productID }}?{{ filterQuery }}" method="post" class="mb-6">
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
                             <div class="space-y-4">
                                 <div>
@@ -241,6 +244,7 @@
                         <button class="px-6 py-2 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium" type="submit">Save product</button>
                     </form>
                     <form action="/admin/products/{{ product.productID }}/visibility?{{ filterQuery }}" method="post" class="pt-4 border-t border-gray-200">
+                        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                         <button class="px-6 py-2 {% if product.hide %}bg-amber-700 hover:bg-amber-600{% else %}bg-red-600 hover:bg-red-700{% endif %} text-white rounded-md font-medium mb-3" type="submit" name="hide" value="{% if product.hide %}false{% else %}true{% endif %}">
                             {% if product.hide %}Add product{% else %}Delete product{% endif %}
                         </button>

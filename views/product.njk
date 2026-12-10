@@ -33,6 +33,7 @@ Studios{% endblock %}
                     href="/products?category={{ product.category | urlencode }}"
                     class="text-amber-700 hover:text-amber-600">{{ product.category }}</a></p>
             <form action="/basket" method="post" class="flex items-center gap-4 p-4 bg-gray-50 rounded-lg mb-8">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                 <span class="text-2xl font-bold text-gray-900">£{{ product.price | pounds }}</span>
                 <input type="number" name="productID" hidden value="{{product.productID}}">
                 <input type="number" name="quantity" hidden value="1">

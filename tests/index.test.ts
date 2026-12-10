@@ -2,6 +2,9 @@ import request from "supertest";
 import { describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import User from "../src/schemas/user.schema";
+import { generateToken } from "../src/util/csrf";
+
+const anonymousCsrfToken = generateToken("anonymous");
 
 describe("User role parsing", () => {
 	it("normalizes admin roles regardless of capitalization", () => {
@@ -53,14 +56,32 @@ describe("Unmatched routes", () => {
 	});
 });
 
-// describe("CSRF protection", () => {
-// 	it("rejects state-changing requests without a same-origin Origin header", async () => {
-// 		await request(createApp())
-// 			.post("/logout")
-// 			.set("Origin", "https://attacker.example")
-// 			.expect(403);
-// 	});
-// });
+describe("CSRF protection", () => {
+	it("renders a CSRF field on the login form", async () => {
+		const response = await request(createApp()).get("/login").expect(200);
+		expect(response.text).toMatch(/name="_csrf" value="[^"]+"/);
+	});
+
+	it("rejects state-changing requests without a valid CSRF token", async () => {
+		await request(createApp())
+			.post("/logout")
+			.set("Host", "localhost")
+			.set("Origin", "http://localhost")
+			.type("form")
+			.send({})
+			.expect(403);
+	});
+
+	it("rejects state-changing requests from another origin", async () => {
+		await request(createApp())
+			.post("/logout")
+			.set("Host", "localhost")
+			.set("Origin", "https://attacker.example")
+			.type("form")
+			.send({ _csrf: anonymousCsrfToken })
+			.expect(403);
+	});
+});
 
 describe("Password visibility without client-side JavaScript", () => {
 	it("shows and hides the login password using the rendered button actions", async () => {
@@ -78,6 +99,7 @@ describe("Password visibility without client-side JavaScript", () => {
 				.set("Origin", "http://example.test")
 				.type("form")
 				.send({
+					_csrf: anonymousCsrfToken,
 					email: "person@example.test",
 					password: "secret",
 					passwordVisibility: action,
@@ -111,6 +133,7 @@ describe("Password visibility without client-side JavaScript", () => {
 				.set("Origin", "http://example.test")
 				.type("form")
 				.send({
+					_csrf: anonymousCsrfToken,
 					email: "person@example.test",
 					password: "secret",
 					"confirm-password": "different",
@@ -136,6 +159,7 @@ describe("Password visibility without client-side JavaScript", () => {
 			.set("Origin", "http://example.test")
 			.type("form")
 			.send({
+				_csrf: anonymousCsrfToken,
 				"first-name": "Pat",
 				"last-name": "Example",
 				email: "person@example.test",
