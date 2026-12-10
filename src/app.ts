@@ -16,6 +16,7 @@ import bodyParser from "body-parser";
 import User from "./schemas/user.schema";
 import { passwordResetController } from "./controllers/passwordReset";
 import { generateToken } from "./util/csrf";
+import { randomBytes } from "crypto";
 
 export function createApp(): Express {
 	const app = express();
@@ -47,7 +48,8 @@ export function createApp(): Express {
 	});
 
 	app.use((_req, res, next) => {
-		res.setHeader(`Content-Security-Policy`, `script-src 'nonce-${res.locals.csrfToken}'; object-src 'none'; base-uri 'none'; style-src 'self'`);
+		res.locals.nonce = randomBytes(16).toString("base64");
+		res.setHeader(`Content-Security-Policy`, `script-src 'nonce-${res.locals.nonce}'; object-src 'none'; base-uri 'none'; style-src 'self'`);
 		next();
 	});
 
