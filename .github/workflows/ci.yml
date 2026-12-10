@@ -22,6 +22,8 @@ jobs:
       - run: npm run lint
 
   test:
+    env:
+      CSRF_SECRET: not-a-real-secret
     needs: lint
     runs-on: ubuntu-latest
     steps:
