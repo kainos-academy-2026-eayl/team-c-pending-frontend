@@ -4,6 +4,7 @@ import z from "zod";
 import Error from "../schemas/error.schema";
 import ValidationError from "../schemas/validation-error.schema";
 import User from "../schemas/user.schema";
+import { protectCSRF } from "../util/csrf";
 
 const router = Router();
 
@@ -12,7 +13,7 @@ router.get("/", (req: Request, res: Response) => {
     res.render("login.njk", { error });
 });
 
-router.post("/", async (req: Request, res: Response) => {
+router.post("/", protectCSRF(async (req: Request, res: Response) => {
     const { email, password, passwordVisibility } = req.body;
 
     if (passwordVisibility === "show" || passwordVisibility === "hide") {
@@ -66,5 +67,5 @@ router.post("/", async (req: Request, res: Response) => {
     });
 
     res.redirect(user.role === "admin" ? "/admin" : "/");
-});
+}));
 export default router;

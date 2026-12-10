@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from "express";
 import cache from "../cache";
 import { z } from "zod";
 import Product, { ProductWithReviews } from "../schemas/product.schema";
+import { protectCSRF } from "../util/csrf";
 
 const router = Router();
 
@@ -117,7 +118,7 @@ router.get("/:id/add_review_message", async (req: Request, res: Response) => {
     res.render("addReviewMessage.njk", { product, rating: req.query.rating, error: req.query.error });
 });
 
-router.post("/:id/add_review", async (req: Request, res: Response) => {
+router.post("/:id/add_review", protectCSRF(async (req: Request, res: Response) => {
     if (!res.locals.me) {
         return res.redirect("/login");
     }
@@ -147,6 +148,6 @@ router.post("/:id/add_review", async (req: Request, res: Response) => {
         return res.status(response.status).send(await response.text());
     }
     res.redirect(`/products/${id}`);
-});
+}));
 
 export default router;

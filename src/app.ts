@@ -1,3 +1,4 @@
+import "dotenv/config";
 import express, { type Express } from "express";
 import nunjucks from "nunjucks";
 import { healthController } from "./controllers/health";
@@ -12,10 +13,9 @@ import { logoutController } from "./controllers/logout";
 import { accountController } from "./controllers/account";
 import adminController from "./controllers/admin";
 import bodyParser from "body-parser";
-import "dotenv/config";
 import User from "./schemas/user.schema";
 import { passwordResetController } from "./controllers/passwordReset";
-import { generateToken, verify as verifyCsrfToken } from "./util/csrf";
+import { generateToken } from "./util/csrf";
 
 export function createApp(): Express {
 	const app = express();
@@ -41,40 +41,6 @@ export function createApp(): Express {
 			}
 		}
 		res.locals.csrfToken = generateToken(req.cookies.JWT_TOKEN || "anonymous");
-		next();
-	});
-	app.use((req, res, next) => {
-		if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
-			return next();
-		}
-		const mutationPath = /^\/(login|register|logout|checkout|basket)\/?$/
-			.test(req.path)
-			|| /^\/products\/[^/]+\/add_review\/?$/.test(req.path)
-			|| /^\/admin\/(?:products\/new|(?:customer|customers)\/[^/]+\/delete|customers\/[^/]+|products\/[^/]+(?:\/visibility)?)\/?$/
-				.test(req.path);
-		if (!mutationPath) {
-			return next();
-		}
-
-		const origin = req.get("Origin");
-		const referer = req.get("Referer");
-		const requestUrl = `${req.protocol}://${req.get("host")}`;
-		const source = origin || referer;
-		if (source) {
-			try {
-				if (new URL(source).origin !== new URL(requestUrl).origin) {
-					return res.sendStatus(403);
-				}
-			} catch {
-				return res.sendStatus(403);
-			}
-		}
-
-		const submittedToken = req.body?._csrf;
-		if (typeof submittedToken !== "string" ||
-			!verifyCsrfToken(req.cookies.JWT_TOKEN || "anonymous", submittedToken)) {
-			return res.sendStatus(403);
-		}
 		next();
 	});
 

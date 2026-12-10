@@ -1,5 +1,6 @@
 import { type Request, type Response, Router } from "express";
 import { z } from "zod";
+import { protectCSRF } from "../util/csrf";
 
 const router = Router();
 const checkoutID = z.uuid();
@@ -10,10 +11,17 @@ function isStripeEnabled(): boolean {
 
 function isSameOrigin(req: Request): boolean {
 	const origin = process.env.STRIPE_FRONTEND_ORIGIN;
-	return !!origin && req.get("Origin") === origin;
+	if (!origin) return false;
+	const requestOrigin = req.get("Origin");
+	if (!requestOrigin) return false;
+	try {
+		return new URL(requestOrigin).host === new URL(origin).host;
+	} catch {
+		return false;
+	}
 }
 
-router.post("/", async (req: Request, res: Response) => {
+router.post("/", protectCSRF(async (req: Request, res: Response) => {
 	if (!req.cookies.JWT_TOKEN) {
 		return res.redirect("/login");
 	}
@@ -41,9 +49,9 @@ router.post("/", async (req: Request, res: Response) => {
 		if (response.status === 409) {
 			return res.redirect(
 				"/basket?error=" +
-					encodeURIComponent(
-						"Unfortunately, the items in your basket are no longer available in the requested quantity.",
-					),
+				encodeURIComponent(
+					"Unfortunately, the items in your basket are no longer available in the requested quantity.",
+				),
 			);
 		}
 		const error = await response.json();
@@ -59,7 +67,7 @@ router.post("/", async (req: Request, res: Response) => {
 		return res.redirect(url.toString());
 	}
 	return res.redirect("/confirmation");
-});
+}));
 
 router.get("/cancel", async (req: Request, res: Response) => {
 	if (!isStripeEnabled()) return res.sendStatus(404);
@@ -83,7 +91,7 @@ router.get("/cancel", async (req: Request, res: Response) => {
 	});
 });
 
-router.post("/cancel", async (req: Request, res: Response) => {
+router.post("/cancel", protectCSRF(async (req: Request, res: Response) => {
 	if (!isStripeEnabled()) return res.sendStatus(404);
 	if (!req.cookies.JWT_TOKEN) return res.redirect("/login");
 	if (!isSameOrigin(req))
@@ -104,10 +112,10 @@ router.post("/cancel", async (req: Request, res: Response) => {
 	}
 	return res.redirect(
 		"/basket?error=" +
-			encodeURIComponent(
-				"Checkout cancelled. Your items have been returned to your basket.",
-			),
+		encodeURIComponent(
+			"Checkout cancelled. Your items have been returned to your basket.",
+		),
 	);
-});
+}));
 
 export default router;

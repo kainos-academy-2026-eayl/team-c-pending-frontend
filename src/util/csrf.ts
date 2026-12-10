@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import type { Request, Response } from "express";
 const CSRF_SECRET = process.env.CSRF_SECRET;
 
 if (!CSRF_SECRET) {
@@ -43,3 +44,35 @@ export function verify(jwt: string, token: string): boolean {
     const actual = Buffer.from(hash, "hex");
     return actual.length === expected.length && crypto.timingSafeEqual(expected, actual);
 }
+
+export function protectCSRF(handler: (req: Request, res: Response) => any): (req: Request, res: Response) => any {
+    return (req: Request, res: Response) => {
+        const origin = req.get("Origin");
+        const referer = req.get("Referer");
+        const requestUrl = `${req.protocol}://${req.get("host")}`;
+        const source = origin || referer;
+        if (source) {
+            try {
+                const sourceHost = new URL(source).host;
+                const host = new URL(requestUrl).host;
+                const stripeFrontendOrigin = process.env.STRIPE_FRONTEND_ORIGIN;
+                const isAllowedStripeOrigin =
+                    req.originalUrl.startsWith("/checkout") &&
+                    !!stripeFrontendOrigin &&
+                    sourceHost === new URL(stripeFrontendOrigin).host;
+                if (sourceHost !== host && !isAllowedStripeOrigin) {
+                    return res.sendStatus(403);
+                }
+            } catch {
+                return res.sendStatus(403);
+            }
+        }
+
+        const submittedToken = req.body?._csrf;
+        if (typeof submittedToken !== "string" ||
+            !verify(req.cookies.JWT_TOKEN || "anonymous", submittedToken)) {
+            return res.sendStatus(403);
+        }
+        return handler(req, res);
+    };
+};

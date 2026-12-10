@@ -3,6 +3,7 @@ import { Router } from "express";
 import z from "zod";
 import Error from "../schemas/error.schema";
 import ValidationError from "../schemas/validation-error.schema";
+import { protectCSRF } from "../util/csrf";
 
 const router = Router();
 
@@ -11,7 +12,7 @@ router.get("/", (req: Request, res: Response) => {
     res.render("register.njk", { error });
 });
 
-router.post("/", async (req: Request, res: Response) => {
+router.post("/", protectCSRF(async (req: Request, res: Response) => {
     const {
         email,
         password,
@@ -75,6 +76,6 @@ router.post("/", async (req: Request, res: Response) => {
     });
 
     res.redirect("/");
-});
+}));
 
 export default router;
