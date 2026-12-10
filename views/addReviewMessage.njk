@@ -3,6 +3,7 @@
 {% block content %}
 <main class="max-w-md mx-auto mt-12 px-4 py-8 bg-white rounded-lg shadow-md">
     <form method="POST" action="/products/{{ product.productID }}/add_review">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <a class="inline-flex items-center text-amber-700 hover:text-amber-600 mb-6" href="/products/{{ product.productID }}/add_review?rating={{ rating }}">
             <img class="w-5 h-5 mr-2" src="/back.svg" alt="Back">
             Back

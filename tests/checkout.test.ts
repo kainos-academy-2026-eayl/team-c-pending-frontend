@@ -1,6 +1,7 @@
 import request from "supertest";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
+import { generateToken } from "../src/util/csrf";
 
 const checkoutID = "9ac7a0a9-9b2b-4dd1-88d5-5c0dbff06a34";
 const customer = {
@@ -18,6 +19,8 @@ afterEach(() => {
 });
 
 describe("Stripe checkout", () => {
+	const csrfToken = generateToken("test");
+
 	function setup(state = "open") {
 		vi.stubEnv("STRIPE_CHECKOUT_ENABLED", "true");
 		vi.stubEnv("STRIPE_FRONTEND_ORIGIN", "http://localhost:3001");
@@ -44,11 +47,15 @@ describe("Stripe checkout", () => {
 			.post("/checkout")
 			.set("Cookie", "JWT_TOKEN=test")
 			.set("Origin", "http://attacker.test")
+			.type("form")
+			.send({ _csrf: csrfToken })
 			.expect(403);
 		const response = await request(app)
 			.post("/checkout")
 			.set("Cookie", "JWT_TOKEN=test")
 			.set("Origin", "http://localhost:3001")
+			.type("form")
+			.send({ _csrf: csrfToken })
 			.expect(302);
 		expect(response.headers.location).toBe("https://checkout.stripe.com/test");
 		expect(fetch).toHaveBeenCalledWith(
@@ -85,7 +92,7 @@ describe("Stripe checkout", () => {
 				.post("/checkout/cancel")
 				.set("Cookie", "JWT_TOKEN=test");
 			if (origin) cancellation.set("Origin", origin);
-			await cancellation.type("form").send({ checkoutID }).expect(403);
+			await cancellation.type("form").send({ _csrf: csrfToken, checkoutID }).expect(403);
 		}
 		expect(fetch.mock.calls.some(([url]) => url.endsWith("/cancel"))).toBe(
 			false,
@@ -95,7 +102,7 @@ describe("Stripe checkout", () => {
 			.set("Cookie", "JWT_TOKEN=test")
 			.set("Origin", "http://localhost:3001")
 			.type("form")
-			.send({ checkoutID })
+			.send({ _csrf: csrfToken, checkoutID })
 			.expect(302);
 		expect(fetch.mock.calls.some(([url]) => url.endsWith("/cancel"))).toBe(
 			true,

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import z from "zod";
 import Basket from "../schemas/basket.schema";
+import { protectCSRF } from "../util/csrf";
 
 const router = Router();
 
@@ -19,7 +20,7 @@ router.get("/", async (req, res) => {
     res.render("basket.njk", { items: basket.sort((a, b) => a.product.name.localeCompare(b.product.name)), total: basket.reduce((sum, item) => sum + item.product.price * item.quantity, 0), error: req.query.error });
 });
 
-router.post("/", async (req, res) => {
+router.post("/", protectCSRF(async (req, res) => {
 
     if (!res.locals.me) {
         return res.redirect("/login");
@@ -54,6 +55,6 @@ router.post("/", async (req, res) => {
     }
     res.redirect("/basket");
 
-});
+}));
 
 export default router;
