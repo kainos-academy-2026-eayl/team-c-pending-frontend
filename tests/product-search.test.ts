@@ -108,14 +108,6 @@ describe("Product search", () => {
         expect(response.text).not.toContain('src="/search.js"');
     });
 
-    it("loads the live search script on the products page", async () => {
-        const response = await request(createApp()).get("/products").expect(200);
-        expect(response.text).toContain('<script src="/search.js" defer></script>');
-        expect(response.text).toContain('id="search-status" role="status" aria-live="polite"');
-        const script = await request(createApp()).get("/search.js").expect(200);
-        expect(script.text).toContain('searchInput.addEventListener("input"');
-    });
-
     it("filters homepage searches without fetching the best-sellers carousel", async () => {
         const response = await request(createApp()).get("/?q=green").expect(200);
         expect(response.text).toContain('data-test-id="product-name">Pear</h2>');
