@@ -47,10 +47,10 @@ export function createApp(): Express {
 		if (!["POST", "PUT", "PATCH", "DELETE"].includes(req.method)) {
 			return next();
 		}
-		const mutationPath = /^\/(login|register|logout|checkout|basket)\/?$/i
+		const mutationPath = /^\/(login|register|logout|checkout|basket)\/?$/
 			.test(req.path)
-			|| /^\/products\/[^/]+\/add_review\/?$/i.test(req.path)
-			|| /^\/admin\/(?:products\/new|(?:customer|customers)\/[^/]+\/delete|customers\/[^/]+|products\/[^/]+(?:\/visibility)?)\/?$/i
+			|| /^\/products\/[^/]+\/add_review\/?$/.test(req.path)
+			|| /^\/admin\/(?:products\/new|(?:customer|customers)\/[^/]+\/delete|customers\/[^/]+|products\/[^/]+(?:\/visibility)?)\/?$/
 				.test(req.path);
 		if (!mutationPath) {
 			return next();
