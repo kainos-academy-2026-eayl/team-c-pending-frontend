@@ -37,6 +37,7 @@ export function createApp(): Express {
 			} else {
 				if (me.status === 401 || me.status === 403) {
 					res.clearCookie("JWT_TOKEN");
+					req.cookies.JWT_TOKEN = undefined;
 				}
 			}
 		}
