@@ -85,6 +85,7 @@
             </div>
             <form action="/basket" method="post"
                 class="p-4 border-t border-gray-200 flex items-center justify-between gap-4">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
                 <span class="text-lg font-semibold text-gray-900">£{{ product.price | pounds }}</span>
                 <input type="number" name="productID" hidden value="{{product.productID}}">
                 <input type="number" name="quantity" hidden value="1">

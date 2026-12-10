@@ -42,6 +42,7 @@
 
     <h2 class="text-2xl font-bold text-gray-900 my-8">Account controls</h2>
     <form action="/logout" method="post">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <button class="px-6 py-3 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium" data-test-id="logout-button" type="submit">Logout</button>
     </form>
 </main>

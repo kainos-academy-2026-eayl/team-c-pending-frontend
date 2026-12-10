@@ -6,6 +6,7 @@
     {% if state == "open" %}
     <p class="text-gray-600 mb-8">Cancel this checkout to release the reserved stock and return the items to your basket.</p>
     <form method="post" action="/checkout/cancel">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <input type="hidden" name="checkoutID" value="{{ checkoutID }}">
         <button class="inline-block px-6 py-3 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium" type="submit">Cancel checkout</button>
     </form>

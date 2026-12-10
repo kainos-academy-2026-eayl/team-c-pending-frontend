@@ -3,6 +3,7 @@ import { Router } from "express";
 import { z } from "zod";
 import Product from "../schemas/product.schema";
 import Order from "../schemas/order.schema";
+import { protectCSRF } from "../util/csrf";
 
 const router = Router();
 
@@ -100,7 +101,7 @@ router.get("/products/new", (req: Request, res: Response) => {
     });
 });
 
-router.post("/products/new", async (req: Request, res: Response) => {
+router.post("/products/new", protectCSRF(async (req: Request, res: Response) => {
     const token = requireAdmin(req, res);
     if (!token) return;
     const values = z.object({
@@ -132,7 +133,7 @@ router.post("/products/new", async (req: Request, res: Response) => {
         });
     }
     return res.redirect("/admin/products/new?success=Product+added+and+available+for+browsing");
-});
+}));
 
 router.get("/orders", async (req: Request, res: Response) => {
     const token = requireAdmin(req, res);
@@ -182,7 +183,7 @@ router.get(["/customer/:id/delete", "/customers/:id/delete"], (req: Request, res
     });
 });
 
-router.post(["/customer/:id/delete", "/customers/:id/delete"], async (req: Request, res: Response) => {
+router.post(["/customer/:id/delete", "/customers/:id/delete"], protectCSRF(async (req: Request, res: Response) => {
     const token = requireAdmin(req, res);
     if (!token) return;
     const params = DeleteParams.safeParse(req.params);
@@ -202,7 +203,7 @@ router.post(["/customer/:id/delete", "/customers/:id/delete"], async (req: Reque
     }
     return redirectToSection(req, res, "customers", "success",
         "Customer and their orders and basket deleted");
-});
+}));
 
 router.get(["/customers", "/products"], async (req: Request, res: Response) => {
     const token = requireAdmin(req, res);
@@ -242,7 +243,7 @@ router.get(["/customers", "/products"], async (req: Request, res: Response) => {
     });
 });
 
-router.post("/customers/:customerID", async (req: Request, res: Response) => {
+router.post("/customers/:customerID", protectCSRF(async (req: Request, res: Response) => {
     const token = requireAdmin(req, res);
     if (!token) return;
 
@@ -273,9 +274,9 @@ router.post("/customers/:customerID", async (req: Request, res: Response) => {
     }
 
     return redirectToSection(req, res, "customers", "success", "Customer details updated");
-});
+}));
 
-router.post("/products/:productID/visibility", async (req: Request, res: Response) => {
+router.post("/products/:productID/visibility", protectCSRF(async (req: Request, res: Response) => {
     const token = requireAdmin(req, res);
     if (!token) return;
 
@@ -302,9 +303,9 @@ router.post("/products/:productID/visibility", async (req: Request, res: Respons
     }
 
     return redirectToSection(req, res, "products", "success", hide ? "Product hidden and removed from all customers' baskets" : "Product shown");
-});
+}));
 
-router.post("/products/:productID", async (req: Request, res: Response) => {
+router.post("/products/:productID", protectCSRF(async (req: Request, res: Response) => {
     const token = requireAdmin(req, res);
     if (!token) return;
 
@@ -335,6 +336,6 @@ router.post("/products/:productID", async (req: Request, res: Response) => {
     }
 
     return redirectToSection(req, res, "products", "success", "Product details updated");
-});
+}));
 
 export default router;

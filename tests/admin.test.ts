@@ -1,6 +1,10 @@
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
+import { generateToken } from "../src/util/csrf";
+
+const csrfToken = generateToken("test-token");
+const anonymousCsrfToken = generateToken("anonymous");
 
 const user = {
 	firstName: "Ada",
@@ -58,7 +62,7 @@ describe("Admin sections", () => {
 		const response = await request(createApp()).post("/admin/products/new")
 			.set("Host", "localhost").set("Origin", "http://localhost")
 			.set("Cookie", "JWT_TOKEN=test-token").type("form")
-			.send({ name: " Apple ", price: "0.5", category: "Fruit", description: "An apple", quantity: "9", image: "" })
+			.send({ _csrf: csrfToken, name: " Apple ", price: "0.5", category: "Fruit", description: "An apple", quantity: "9", image: "" })
 			.expect(302);
 		expect(response.headers.location).toContain("/admin/products/new?success=");
 		expect(apiFetch).toHaveBeenLastCalledWith("http://api.example/products", {
@@ -73,7 +77,7 @@ describe("Admin sections", () => {
 			const response = await request(createApp()).post("/admin/products/new")
 				.set("Host", "localhost").set("Origin", "http://localhost")
 				.set("Cookie", "JWT_TOKEN=test-token").type("form")
-				.send({ name: "Apple", price: "0.5", category: "Fruit", description: "An apple", quantity: "9", image: "", ...invalid })
+				.send({ _csrf: csrfToken, name: "Apple", price: "0.5", category: "Fruit", description: "An apple", quantity: "9", image: "", ...invalid })
 				.expect(400);
 			expect(response.text).toContain('role="alert"');
 			expect(response.text).toContain('value="Fruit"');
@@ -88,7 +92,7 @@ describe("Admin sections", () => {
 		const response = await request(createApp()).post("/admin/products/new")
 			.set("Host", "localhost").set("Origin", "http://localhost")
 			.set("Cookie", "JWT_TOKEN=test-token").type("form")
-			.send({ name: "Apple", price: "0.5", category: "Fruit", description: "An apple", quantity: "9", image: "" })
+			.send({ _csrf: csrfToken, name: "Apple", price: "0.5", category: "Fruit", description: "An apple", quantity: "9", image: "" })
 			.expect(503);
 		expect(response.text).toContain("Could not add product (503)");
 		expect(response.text).toContain('value="Apple"');
@@ -252,7 +256,7 @@ describe("Admin sections", () => {
 			.query({ search: "Blue & Ada", category: "Home" })
 			.set("Host", "localhost").set("Origin", "http://localhost")
 			.set("Cookie", "JWT_TOKEN=test-token").type("form")
-			.send({ confirm: "delete" }).expect(302);
+			.send({ _csrf: csrfToken, confirm: "delete" }).expect(302);
 		const target = new URL(response.headers.location, "http://localhost");
 		expect(target.pathname).toBe("/admin/customers");
 		expect(target.searchParams.get("search")).toBe("Blue & Ada");
@@ -267,7 +271,7 @@ describe("Admin sections", () => {
 	it("requires confirmation before deleting a customer", async () => {
 		const response = await request(createApp()).post("/admin/customer/2/delete")
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({}).expect(302);
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken }).expect(302);
 		expect(new URL(response.headers.location, "http://localhost").searchParams.get("error"))
 			.toBe("Deletion must be confirmed");
 		expect(apiFetch).toHaveBeenCalledTimes(1);
@@ -280,7 +284,7 @@ describe("Admin sections", () => {
 			.query({ search: "Ada" })
 			.set("Host", "localhost").set("Origin", "http://localhost")
 			.set("Cookie", "JWT_TOKEN=test-token").type("form")
-			.send({ confirm: "delete" }).expect(302);
+			.send({ _csrf: csrfToken, confirm: "delete" }).expect(302);
 		const target = new URL(response.headers.location, "http://localhost");
 		expect(target.pathname).toBe("/admin/customers");
 		expect(target.searchParams.get("search")).toBe("Ada");
@@ -293,7 +297,7 @@ describe("Admin sections", () => {
 		const response = await request(createApp()).post(`/admin/customer/${id}/delete`)
 			.set("Host", "localhost").set("Origin", "http://localhost")
 			.set("Cookie", "JWT_TOKEN=test-token").type("form")
-			.send({ confirm: "delete" }).expect(400);
+			.send({ _csrf: csrfToken, confirm: "delete" }).expect(400);
 		expect(response.text).toBe("Invalid deletion request");
 		expect(apiFetch).toHaveBeenCalledTimes(1);
 	});
@@ -348,7 +352,7 @@ describe("Admin sections", () => {
 		const response = await request(createApp()).post("/admin/products/2/visibility")
 			.query({ search: "Blue", category: "Clothing" })
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ hide }).expect(302);
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken, hide }).expect(302);
 		const target = new URL(response.headers.location, "http://localhost");
 		expect(target.pathname).toBe("/admin/products");
 		expect(target.searchParams.get("search")).toBe("Blue");
@@ -366,7 +370,7 @@ describe("Admin sections", () => {
 	it.each([{}, { hide: "yes" }])("rejects invalid visibility data %j", async (body) => {
 		const response = await request(createApp()).post("/admin/products/2/visibility")
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").type("form").send(body).expect(302);
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken, ...body }).expect(302);
 		expect(new URL(response.headers.location, "http://localhost").searchParams.get("error"))
 			.toBe("Invalid product visibility request");
 		expect(apiFetch).toHaveBeenCalledTimes(1);
@@ -375,7 +379,7 @@ describe("Admin sections", () => {
 	it("rejects an invalid product ID for visibility changes", async () => {
 		const response = await request(createApp()).post("/admin/products/0/visibility")
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ hide: "true" }).expect(302);
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken, hide: "true" }).expect(302);
 		expect(new URL(response.headers.location, "http://localhost").searchParams.get("error"))
 			.toBe("Invalid product visibility request");
 		expect(apiFetch).toHaveBeenCalledTimes(1);
@@ -386,7 +390,7 @@ describe("Admin sections", () => {
 			.mockResolvedValueOnce(Response.json({ error: "Product not found" }, { status: 404 }));
 		const response = await request(createApp()).post("/admin/products/2/visibility")
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ hide: "true" }).expect(302);
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken, hide: "true" }).expect(302);
 		expect(new URL(response.headers.location, "http://localhost").searchParams.get("error"))
 			.toBe("Could not update product visibility (404)");
 	});
@@ -401,23 +405,36 @@ describe("Admin sections", () => {
 	it("protects product visibility changes", async () => {
 		await request(createApp()).post("/admin/products/2/visibility")
 			.set("Host", "localhost").set("Origin", "http://localhost")
+			.type("form").send({ _csrf: anonymousCsrfToken })
 			.expect(302).expect("Location", "/login");
 		apiFetch.mockResolvedValueOnce(Response.json({ ...user, role: "customer" }));
 		await request(createApp()).post("/admin/products/2/visibility")
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").expect(302).expect("Location", "/");
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken })
+			.expect(302).expect("Location", "/");
 		expect(apiFetch).toHaveBeenCalledTimes(1);
 	});
 
 	it.each(["get", "post"] as const)("protects %s deletion routes", async (method) => {
 		const path = "/admin/customer/2/delete";
-		await request(createApp())[method](path)
-			.set("Host", "localhost").set("Origin", "http://localhost")
-			.expect(302).expect("Location", "/login");
+		const unauthenticated = request(createApp())[method](path)
+			.set("Host", "localhost").set("Origin", "http://localhost");
+		if (method === "post") {
+			await unauthenticated.type("form").send({ _csrf: anonymousCsrfToken })
+				.expect(302).expect("Location", "/login");
+		} else {
+			await unauthenticated.expect(302).expect("Location", "/login");
+		}
 		apiFetch.mockResolvedValueOnce(Response.json({ ...user, role: "customer" }));
-		await request(createApp())[method](path)
+		const customer = request(createApp())[method](path)
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").expect(302).expect("Location", "/");
+			.set("Cookie", "JWT_TOKEN=test-token");
+		if (method === "post") {
+			await customer.type("form").send({ _csrf: csrfToken })
+				.expect(302).expect("Location", "/");
+		} else {
+			await customer.expect(302).expect("Location", "/");
+		}
 		expect(apiFetch).toHaveBeenCalledTimes(1);
 	});
 
@@ -506,7 +523,7 @@ describe("Admin sections", () => {
 		const response = await request(createApp()).post(`/admin/${section}/1`)
 			.query({ search: "Blue & Ada", category: "Home" })
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").type("form").send(data).expect(302);
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken, ...data }).expect(302);
 		const target = new URL(response.headers.location, "http://localhost");
 		expect(target.pathname).toBe(`/admin/${section}`);
 		expect(target.searchParams.get("search")).toBe("Blue & Ada");
@@ -524,7 +541,7 @@ describe("Admin sections", () => {
 	it.each(["customers", "products"])("keeps validation errors in the %s section", async (section) => {
 		const response = await request(createApp()).post(`/admin/${section}/1`).query({ search: "Ada" })
 			.set("Host", "localhost").set("Origin", "http://localhost")
-			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({}).expect(302);
+			.set("Cookie", "JWT_TOKEN=test-token").type("form").send({ _csrf: csrfToken }).expect(302);
 		const target = new URL(response.headers.location, "http://localhost");
 		expect(target.pathname).toBe(`/admin/${section}`);
 		expect(target.searchParams.get("error")).toBeTruthy();
