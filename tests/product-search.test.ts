@@ -108,6 +108,27 @@ describe("Product search", () => {
         expect(response.text).not.toContain('src="/search.js"');
     });
 
+    it.each(["/products", "/"])("loads scripts with matching CSP nonces on %s", async (path) => {
+        const originalFetch = apiFetch.getMockImplementation()!;
+        apiFetch.mockImplementation((...args) => {
+            if (new URL(String(args[0])).pathname === "/products/best-sellers") {
+                return Promise.resolve(Response.json(products));
+            }
+            return originalFetch(...args);
+        });
+        const app = createApp();
+        const response = await request(app).get(path).expect(200);
+        const nonce = response.headers["content-security-policy"]?.match(/'nonce-([^']+)'/)?.[1];
+        expect(nonce).toBeTruthy();
+        expect(response.text).toContain(`<script nonce="${nonce}" src="/search.js" defer></script>`);
+        if (path === "/") {
+            expect(response.text).toContain(`<script nonce="${nonce}" src="/products.js" defer></script>`);
+        }
+        expect(response.text).toContain('id="search-status" role="status" aria-live="polite"');
+        const script = await request(app).get("/search.js").expect(200);
+        expect(script.text).toContain('searchInput.addEventListener("input"');
+    });
+
     it("filters homepage searches without fetching the best-sellers carousel", async () => {
         const response = await request(createApp()).get("/?q=green").expect(200);
         expect(response.text).toContain('data-test-id="product-name">Pear</h2>');
