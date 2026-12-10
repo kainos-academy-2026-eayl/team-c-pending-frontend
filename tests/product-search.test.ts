@@ -108,11 +108,24 @@ describe("Product search", () => {
         expect(response.text).not.toContain('src="/search.js"');
     });
 
-    it("loads the live search script on the products page", async () => {
-        const response = await request(createApp()).get("/products").expect(200);
-        expect(response.text).toContain('<script src="/search.js" defer></script>');
+    it.each(["/products", "/"])("loads scripts with matching CSP nonces on %s", async (path) => {
+        const originalFetch = apiFetch.getMockImplementation()!;
+        apiFetch.mockImplementation((...args) => {
+            if (new URL(String(args[0])).pathname === "/products/best-sellers") {
+                return Promise.resolve(Response.json(products));
+            }
+            return originalFetch(...args);
+        });
+        const app = createApp();
+        const response = await request(app).get(path).expect(200);
+        const nonce = response.headers["content-security-policy"]?.match(/'nonce-([^']+)'/)?.[1];
+        expect(nonce).toBeTruthy();
+        expect(response.text).toContain(`<script nonce="${nonce}" src="/search.js" defer></script>`);
+        if (path === "/") {
+            expect(response.text).toContain(`<script nonce="${nonce}" src="/products.js" defer></script>`);
+        }
         expect(response.text).toContain('id="search-status" role="status" aria-live="polite"');
-        const script = await request(createApp()).get("/search.js").expect(200);
+        const script = await request(app).get("/search.js").expect(200);
         expect(script.text).toContain('searchInput.addEventListener("input"');
     });
 

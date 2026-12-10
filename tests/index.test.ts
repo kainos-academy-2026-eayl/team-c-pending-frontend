@@ -47,6 +47,21 @@ describe("GET /health", () => {
 	});
 });
 
+describe("Security headers", () => {
+	it.each([
+		["/login", 200],
+		["/unknown", 404],
+	] as const)("sets both policy headers on GET %s", async (path, status) => {
+		const response = await request(createApp()).get(path).expect(status);
+
+		expect(response.headers["content-type"]).toMatch(/^text\/html/);
+		expect(response.headers["referrer-policy"]).toBe("same-origin");
+		expect(response.headers["permissions-policy"]).toBe(
+			"geolocation=(), microphone=(), camera=()",
+		);
+	});
+});
+
 describe("Unmatched routes", () => {
 	it.each(["get", "post"] as const)("returns 404 for an unknown %s route", async (method) => {
 		await request(createApp())[method]("/unknown")

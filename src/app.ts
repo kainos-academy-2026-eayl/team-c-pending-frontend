@@ -16,6 +16,7 @@ import bodyParser from "body-parser";
 import User from "./schemas/user.schema";
 import { passwordResetController } from "./controllers/passwordReset";
 import { generateToken } from "./util/csrf";
+import { randomBytes } from "crypto";
 
 export function createApp(): Express {
 	const app = express();
@@ -25,6 +26,7 @@ export function createApp(): Express {
 	app.use((_req, res, next) => {
 		res.setHeader("Referrer-Policy", "same-origin");
 		res.setHeader("X-Content-Type-Options", "nosniff");
+		res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
 		next();
 	});
 
@@ -50,6 +52,12 @@ export function createApp(): Express {
 			}
 		}
 		res.locals.csrfToken = generateToken(req.cookies.JWT_TOKEN || "anonymous");
+		next();
+	});
+
+	app.use((_req, res, next) => {
+		res.locals.nonce = randomBytes(16).toString("base64");
+		res.setHeader(`Content-Security-Policy`, `script-src 'nonce-${res.locals.nonce}'; object-src 'none'; base-uri 'none'; style-src 'self'`);
 		next();
 	});
 
