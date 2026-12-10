@@ -1,9 +1,9 @@
 {% extends "layout.njk" %}
 {% block head %}
 <link rel="stylesheet" href="/carousel.css">
-<script src="/search.js" defer></script>
+<script nonce="{{ csrfToken }}" src="/search.js" defer></script>
 {% if bestSellers.length %}
-<script src="/products.js" defer></script>
+<script nonce="{{ csrfToken }}" src="/products.js" defer></script>
 {% endif %}
 {% endblock %}
 {% block title %}Products Page{% endblock %}

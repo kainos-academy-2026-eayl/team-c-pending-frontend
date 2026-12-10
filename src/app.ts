@@ -21,7 +21,6 @@ export function createApp(): Express {
 	const app = express();
 
 	app.disable("x-powered-by");
-
 	app.get("/health", healthController);
 	app.use(cookieParser());
 	app.use(bodyParser.urlencoded({ extended: true }));
@@ -44,6 +43,11 @@ export function createApp(): Express {
 			}
 		}
 		res.locals.csrfToken = generateToken(req.cookies.JWT_TOKEN || "anonymous");
+		next();
+	});
+
+	app.use((_req, res, next) => {
+		res.setHeader(`Content-Security-Policy`, `script-src 'nonce-${res.locals.csrfToken}'; object-src 'none'; base-uri 'none'; style-src 'self'`);
 		next();
 	});
 
