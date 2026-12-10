@@ -19,6 +19,8 @@ import { passwordResetController } from "./controllers/passwordReset";
 export function createApp(): Express {
 	const app = express();
 
+	app.disable("x-powered-by");
+
 	app.get("/health", healthController);
 	app.use(cookieParser());
 	app.use(bodyParser.urlencoded({ extended: true }));
