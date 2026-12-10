@@ -1,0 +1,20 @@
+{% extends "layout.njk" %}
+{% block title %}Cancel checkout{% endblock %}
+{% block content %}
+<main class="max-w-2xl mx-auto px-4 py-12 text-center">
+    <h2 class="text-3xl font-bold text-gray-900 mb-4">Cancel your checkout?</h2>
+    {% if state == "open" %}
+    <p class="text-gray-600 mb-8">Cancel this checkout to release the reserved stock and return the items to your basket.</p>
+    <form method="post" action="/checkout/cancel">
+        <input type="hidden" name="checkoutID" value="{{ checkoutID }}">
+        <button class="inline-block px-6 py-3 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium" type="submit">Cancel checkout</button>
+    </form>
+    {% elif state == "cancelled" %}
+    <p class="text-gray-600 mb-8">This checkout has already been cancelled and the items returned to your basket.</p>
+    {% else %}
+    <p class="text-gray-600 mb-8">This checkout can no longer be cancelled. Check your order status for updates.</p>
+    <a href="/confirmation?checkout={{ checkoutID }}">Check order status</a>
+    {% endif %}
+    <a class="inline-block mt-6 text-amber-700" href="/basket">Return to basket</a>
+</main>
+{% endblock %}
