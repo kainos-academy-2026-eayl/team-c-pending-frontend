@@ -20,6 +20,21 @@ import { randomBytes } from "crypto";
 
 export function createApp(): Express {
 	const app = express();
+	// Leave HSTS off until HTTPS is verified, This value is how long browsers remember to use HTTPS
+	const hstsMaxAge = process.env.HSTS_MAX_AGE;
+	if (hstsMaxAge !== undefined) {
+		// Reject invalid durations rather than starting with a broken policy, zero clears a cached policy
+		if (!/^\d+$/.test(hstsMaxAge) || !Number.isSafeInteger(Number(hstsMaxAge))) {
+			throw new Error("HSTS_MAX_AGE must be a non-negative safe integer in seconds");
+		}
+		// Run before all routes so health checks, static files and errors get the same header
+		// HTTPS can end at a proxy, so do not rely on Express seeing a secure connection
+		app.use((_req, res, next) => {
+			// Browsers only accept this header over HTTPS
+			res.setHeader("Strict-Transport-Security", `max-age=${Number(hstsMaxAge)}`);
+			next();
+		});
+	}
 
 	app.disable("x-powered-by");
 
