@@ -87,7 +87,11 @@
 		}
 	});
 
-	window.addEventListener("pageshow", async () => {
+	window.addEventListener("pageshow", async (event) => {
+		if (event.persisted) {
+			location.reload();
+			return;
+		}
 		busy = false;
 		try {
 			const id = sessionStorage.getItem(storageKey);
