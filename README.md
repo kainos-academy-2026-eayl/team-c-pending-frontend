@@ -67,6 +67,10 @@ The frontend is available at <http://localhost:3001>; set `FRONTEND_PORT` to
 change the host port. Compose sets `API_ADDRESS=http://backend:3000` so the
 frontend server can reach the backend on the Docker network.
 
+Azure Container Apps deployments set `TRUST_AZURE_INGRESS=true` to trust the
+single ingress hop for client IP rate limiting. Leave this unset unless all
+requests reach the app through that ingress; direct access could spoof client IPs.
+
 Development mounts source, templates, and public assets, but keeps Linux
 dependencies and generated CSS inside Docker rather than using host
 `node_modules`. CSS is compiled on startup. After changing Tailwind classes,
