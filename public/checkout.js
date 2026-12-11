@@ -62,8 +62,15 @@
 		const button = form.querySelector('button[type="submit"]');
 		if (button) button.disabled = true;
 		try {
-			sessionStorage.setItem("checkoutStorageCheck", "1");
-			sessionStorage.removeItem("checkoutStorageCheck");
+			try {
+				sessionStorage.setItem("checkoutStorageCheck", "1");
+				sessionStorage.removeItem("checkoutStorageCheck");
+			} catch {
+				busy = false;
+				if (button) button.disabled = false;
+				HTMLFormElement.prototype.submit.call(form);
+				return;
+			}
 			const result = await submit(action, new FormData(form));
 			if (result.url.origin !== location.origin) {
 				if (!checkoutID.test(result.checkoutID))
