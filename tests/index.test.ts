@@ -102,6 +102,7 @@ describe("CSRF protection", () => {
 describe("Login", () => {
 	beforeEach(() => {
 		vi.stubEnv("API_ADDRESS", "http://api.example");
+		vi.stubEnv("TRUST_AZURE_INGRESS", "");
 	});
 
 	afterEach(() => {
@@ -143,6 +144,24 @@ describe("Login", () => {
 		expect(response.headers["set-cookie"]).toEqual(
 			expect.arrayContaining([expect.stringContaining("JWT_TOKEN=test-token")]),
 		);
+	});
+
+	it("uses the ingress-provided client IP rather than earlier forwarded addresses", async () => {
+		vi.stubEnv("TRUST_AZURE_INGRESS", "true");
+		const backendFetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({ error: "Incorrect username or password" }, { status: 401 }),
+		);
+
+		await request(createApp()).post("/login")
+			.set("Host", "localhost")
+			.set("Origin", "http://localhost")
+			.set("X-Forwarded-For", "203.0.113.1, 198.51.100.2")
+			.type("form")
+			.send({ _csrf: anonymousCsrfToken, email: "ada@example.com", password: "wrong" })
+			.expect(302);
+
+		const body = JSON.parse(String(backendFetch.mock.calls[0]![1]?.body));
+		expect(body.originalIp).toBe("198.51.100.2");
 	});
 
 	it("displays the backend error for an unsuccessful login", async () => {
