@@ -1,5 +1,5 @@
 # Technologist Academy Node Service Template
-[![https://github.com/kainos-academy-2026-eayl/team-c-pending-frontend/blob/KAN-134-prevent-brute-force/public/suits.jpg?raw=true](Us)]
+![https://github.com/kainos-academy-2026-eayl/team-c-pending-frontend/blob/KAN-134-prevent-brute-force/public/suits.jpg?raw=true](Us)
 
 A starter repository for building Node.js HTTP services in the Technologist Academy.
 
