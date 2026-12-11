@@ -15,6 +15,7 @@
         {% for order in orders %}
         <div class="bg-white border border-gray-200 rounded-lg p-6">
             <h3 class="text-lg font-semibold text-gray-900 mb-2">Order ID: {{ order.orderID }}</h3>
+            {% include "checkout-status.njk" %}
             <p class="text-gray-700 mb-4"><span class="font-semibold">Price:</span> £{{ order.price | pounds }}</p>
             <div class="overflow-x-auto">
                 <table class="w-full border-collapse">
