@@ -30,6 +30,16 @@ describe("GET /health", () => {
 		expect(response.body).toEqual({ status: "up" });
 	});
 
+	it("returns 429 after 100 requests in the rate-limit window", async () => {
+		const app = createApp();
+
+		for (let i = 0; i < 100; i++) {
+			await request(app).get("/health").expect(200);
+		}
+
+		await request(app).get("/health").expect(429);
+	});
+
 	it("does not contact the backend even when a login cookie is present", async () => {
 		const backendFetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Backend unavailable"));
 

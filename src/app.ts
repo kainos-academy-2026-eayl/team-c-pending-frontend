@@ -17,11 +17,19 @@ import User from "./schemas/user.schema";
 import { passwordResetController } from "./controllers/passwordReset";
 import { generateToken } from "./util/csrf";
 import { randomBytes } from "crypto";
+import { rateLimit } from "express-rate-limit";
 
 export function createApp(): Express {
 	const app = express();
 
 	app.disable("x-powered-by");
+
+	app.use(rateLimit({
+		windowMs: 15 * 60 * 1000,
+		limit: 100,
+		standardHeaders: true,
+		ipv6Subnet: 56
+	}));
 
 	app.use((_req, res, next) => {
 		res.setHeader("Referrer-Policy", "same-origin");
