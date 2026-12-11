@@ -24,12 +24,14 @@ export function createApp(): Express {
 
 	app.disable("x-powered-by");
 
-	app.use(rateLimit({
-		windowMs: 15 * 60 * 1000,
-		limit: 500,
-		standardHeaders: true,
-		ipv6Subnet: 56
-	}));
+	if (!process.env.ISTEST) {
+		app.use(rateLimit({
+			windowMs: 15 * 60 * 1000,
+			limit: 500,
+			standardHeaders: true,
+			ipv6Subnet: 56
+		}));
+	}
 
 	app.use((_req, res, next) => {
 		res.setHeader("Referrer-Policy", "same-origin");
