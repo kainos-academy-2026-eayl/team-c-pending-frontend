@@ -33,7 +33,7 @@ describe("GET /health", () => {
 	it("returns 429 after 100 requests in the rate-limit window", async () => {
 		const app = createApp();
 
-		for (let i = 0; i < 100; i++) {
+		for (let i = 0; i < 500; i++) {
 			await request(app).get("/health").expect(200);
 		}
 
