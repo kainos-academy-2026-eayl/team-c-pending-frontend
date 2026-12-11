@@ -51,11 +51,12 @@ describe("Security headers", () => {
 	it.each([
 		["/login", 200],
 		["/unknown", 404],
-	] as const)("sets both policy headers on GET %s", async (path, status) => {
+	] as const)("sets security headers on GET %s", async (path, status) => {
 		const response = await request(createApp()).get(path).expect(status);
 
 		expect(response.headers["content-type"]).toMatch(/^text\/html/);
 		expect(response.headers["referrer-policy"]).toBe("same-origin");
+		expect(response.headers["x-frame-options"]).toBe("DENY");
 		expect(response.headers["permissions-policy"]).toBe(
 			"geolocation=(), microphone=(), camera=()",
 		);
