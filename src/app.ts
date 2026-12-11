@@ -1,22 +1,26 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
+import bodyParser from "body-parser";
+import cookieParser from "cookie-parser";
 import express, { type Express } from "express";
 import nunjucks from "nunjucks";
-import { healthController } from "./controllers/health";
-import basketController from "./controllers/basket";
-import registerController from "./controllers/register";
-import productReviewsController, { productController, productsController } from "./controllers/products";
-import { confirmationController } from "./controllers/confirmation";
-import cookieParser from "cookie-parser";
-import checkoutController from "./controllers/checkout";
-import loginController from "./controllers/login";
-import { logoutController } from "./controllers/logout";
 import { accountController } from "./controllers/account";
 import adminController from "./controllers/admin";
-import bodyParser from "body-parser";
-import User from "./schemas/user.schema";
+import basketController from "./controllers/basket";
+import checkoutController from "./controllers/checkout";
+import { confirmationController } from "./controllers/confirmation";
+import { healthController } from "./controllers/health";
+import loginController from "./controllers/login";
+import { logoutController } from "./controllers/logout";
 import { passwordResetController } from "./controllers/passwordReset";
+import productReviewsController, {
+	productController,
+	productsController,
+} from "./controllers/products";
+import registerController from "./controllers/register";
+import stripeWebhookController from "./controllers/stripeWebhook";
+import User from "./schemas/user.schema";
 import { generateToken } from "./util/csrf";
-import { randomBytes } from "crypto";
 
 export function createApp(): Express {
 	const app = express();
@@ -24,14 +28,22 @@ export function createApp(): Express {
 	const hstsMaxAge = process.env.HSTS_MAX_AGE;
 	if (hstsMaxAge !== undefined) {
 		// Reject invalid durations rather than starting with a broken policy, zero clears a cached policy
-		if (!/^\d+$/.test(hstsMaxAge) || !Number.isSafeInteger(Number(hstsMaxAge))) {
-			throw new Error("HSTS_MAX_AGE must be a non-negative safe integer in seconds");
+		if (
+			!/^\d+$/.test(hstsMaxAge) ||
+			!Number.isSafeInteger(Number(hstsMaxAge))
+		) {
+			throw new Error(
+				"HSTS_MAX_AGE must be a non-negative safe integer in seconds",
+			);
 		}
 		// Run before all routes so health checks, static files and errors get the same header
 		// HTTPS can end at a proxy, so do not rely on Express seeing a secure connection
 		app.use((_req, res, next) => {
 			// Browsers only accept this header over HTTPS
-			res.setHeader("Strict-Transport-Security", `max-age=${Number(hstsMaxAge)}`);
+			res.setHeader(
+				"Strict-Transport-Security",
+				`max-age=${Number(hstsMaxAge)}`,
+			);
 			next();
 		});
 	}
@@ -42,20 +54,26 @@ export function createApp(): Express {
 		res.setHeader("Referrer-Policy", "same-origin");
 		res.setHeader("X-Frame-Options", "DENY");
 		res.setHeader("X-Content-Type-Options", "nosniff");
-		res.setHeader("Permissions-Policy", "geolocation=(), microphone=(), camera=()");
+		res.setHeader(
+			"Permissions-Policy",
+			"geolocation=(), microphone=(), camera=()",
+		);
 		next();
 	});
 
 	app.get("/health", healthController);
+	app.use("/stripe/webhook", stripeWebhookController);
 	app.use(cookieParser());
 	app.use(bodyParser.urlencoded({ extended: true }));
 	app.use(async (req, res, next) => {
+		res.locals.stripeCheckoutEnabled =
+			process.env.STRIPE_CHECKOUT_ENABLED === "true";
 		if (req.cookies.JWT_TOKEN) {
 			const token = req.cookies.JWT_TOKEN;
 			const me = await fetch(`${process.env.API_ADDRESS}/me`, {
 				headers: {
-					Authorization: `Bearer ${token}`
-				}
+					Authorization: `Bearer ${token}`,
+				},
 			});
 			if (me.status === 200) {
 				const meData = User.parse(await me.json());
@@ -73,7 +91,10 @@ export function createApp(): Express {
 
 	app.use((_req, res, next) => {
 		res.locals.nonce = randomBytes(16).toString("base64");
-		res.setHeader(`Content-Security-Policy`, `script-src 'nonce-${res.locals.nonce}'; object-src 'none'; base-uri 'none'; style-src 'self'`);
+		res.setHeader(
+			`Content-Security-Policy`,
+			`script-src 'nonce-${res.locals.nonce}'; object-src 'none'; base-uri 'none'; style-src 'self'`,
+		);
 		next();
 	});
 
@@ -83,12 +104,12 @@ export function createApp(): Express {
 		noCache: true,
 	});
 
-	env.addFilter('pounds', function (num, length) {
-		return num.toFixed(length || 2);
-	});
+	env.addFilter("pounds", (num, length) => num.toFixed(length || 2));
 
-	const asyncHandler = (fn: (req: express.Request, res: express.Response) => Promise<any>) =>
-		(req: express.Request, res: express.Response, next: express.NextFunction) => Promise.resolve(fn(req, res)).catch(next);
+	const asyncHandler =
+		(fn: (req: express.Request, res: express.Response) => Promise<any>) =>
+		(req: express.Request, res: express.Response, next: express.NextFunction) =>
+			Promise.resolve(fn(req, res)).catch(next);
 
 	app.use("/login", loginController);
 	app.use("/register", registerController);
@@ -109,11 +130,17 @@ export function createApp(): Express {
 	app.use("/admin", adminController);
 	app.post("/logout", logoutController);
 
-	app.use((err: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
-		console.error("Unhandled error:", err);
-		res.status(500).render("error.njk", { error: err.message });
-	});
+	app.use(
+		(
+			err: Error,
+			_req: express.Request,
+			res: express.Response,
+			_next: express.NextFunction,
+		) => {
+			console.error("Unhandled error:", err);
+			res.status(500).render("error.njk", { error: err.message });
+		},
+	);
 
 	return app;
-
 }

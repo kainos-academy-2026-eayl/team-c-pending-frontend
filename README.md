@@ -122,6 +122,7 @@ STRIPE_CHECKOUT_ENABLED=true
 STRIPE_FRONTEND_ORIGIN=http://localhost:3101
 API_ADDRESS=http://localhost:3100
 PORT=3101
+CSRF_SECRET=<a-random-local-secret>
 ```
 
 The origin must match the browser URL and the backend's
@@ -129,8 +130,21 @@ The origin must match the browser URL and the backend's
 keep the Stripe CLI webhook listener running. Checkout redirects to Stripe's
 hosted test page; the confirmation page waits for a verified payment rather
 than treating the browser redirect as proof of payment. Backing out of Stripe
-shows a confirmation button to cancel the checkout and release reserved stock;
-otherwise the reservation is released when the session expires.
+automatically submits an authenticated, same-origin cancellation to release
+reserved stock and restore the basket. The return link includes a checkout-specific
+token, which is checked before automatically submitting; a plain GET does not
+cancel anything. Older checkout links, or browsers without JavaScript, show a
+manual cancellation button. Closing the Stripe tab without returning leaves the
+reservation until the session expires.
+
+With JavaScript enabled, starting or resuming payment records only its checkout
+ID in that tab's session storage. Browser Back (including cached-page restores)
+or navigating directly back to the shop in the same tab also cancels an unpaid
+checkout and restores the basket. Success/processing returns are not cancelled.
+Another tab does not cancel the payment. Basket and account pages show unfinished
+checkouts with payment status and Resume/Cancel controls, including older sessions
+or browsers without JavaScript. Recovery failures are displayed rather than
+silently leaving a misleading empty basket.
 
 Start the frontend from this directory:
 
@@ -145,15 +159,43 @@ Then open <http://localhost:3101>, register or sign in, add an available product
 to the basket, and choose checkout. Use a Stripe test card from the Pending
 Studios sandbox; never use a real card.
 
+### Hosted dev sandbox checkout
+
+Set `STRIPE_FRONTEND_ORIGIN` to the exact public HTTPS frontend origin,
+`API_ADDRESS` to the private backend origin, and enable
+`STRIPE_CHECKOUT_ENABLED=true` only after deploying the backend's dev sandbox
+support and its database migration. The existing local mode still works.
+
+Register `https://<frontend-host>/stripe/webhook` in the same Stripe sandbox.
+This unauthenticated, JSON-only endpoint relays the original request bytes and
+`Stripe-Signature` header to the backend without forwarding cookies. The
+backend verifies signatures; failed deliveries keep their failure status so
+Stripe can retry. Redirects are not followed and backend requests time out
+after ten seconds. The route is disabled when checkout is disabled.
+
+The demo notice and test-card instructions appear only on Stripe's hosted
+payment page, not throughout the shop. Real card details must never be used.
+The Stripe keys belong only in the backend's Key Vault configuration, never
+the frontend.
+
+When updating an already-enabled deployment, deploy the matching backend before
+the frontend: the frontend needs its checkout ID and order recovery metadata.
+
 ## Scripts
 
 | Script | Command | What it does |
 | --- | --- | --- |
 | `npm run dev` | `tsx watch src/index.ts` | Runs the service from TypeScript source and restarts on file changes. Use this while developing. |
+| `npm run lint` | `biome check` | Checks formatting, imports and lint rules without changing files. |
+| `npm run lint:fix` | `biome check --write` | Applies safe automatic fixes; review any remaining diagnostics manually. |
 | `npm run typecheck` | `tsc` | Checks types without emitting files. |
 | `npm run build` | `tsc` then `esbuild` | Type-checks, then bundles the service into `dist/index.js` for production. |
 | `npm start` | `node dist/index.js` | Runs the built output. Requires `npm run build` first. |
 Before pushing, run `npm run typecheck` and `npm run build`.
+
+Biome follows `.gitignore`, so generated bundles, generated CSS and test reports
+are excluded from checks. Source files and hand-written public assets remain
+checked.
 
 ## Secret scanning
 

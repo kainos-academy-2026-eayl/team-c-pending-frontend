@@ -31,7 +31,9 @@ describe("GET /health", () => {
 	});
 
 	it("does not contact the backend even when a login cookie is present", async () => {
-		const backendFetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Backend unavailable"));
+		const backendFetch = vi
+			.spyOn(globalThis, "fetch")
+			.mockRejectedValue(new Error("Backend unavailable"));
 
 		try {
 			const response = await request(createApp())
@@ -64,12 +66,16 @@ describe("Security headers", () => {
 });
 
 describe("Unmatched routes", () => {
-	it.each(["get", "post"] as const)("returns 404 for an unknown %s route", async (method) => {
-		await request(createApp())[method]("/unknown")
-			.set("Host", "localhost")
-			.set("Origin", "http://localhost")
-			.expect(404);
-	});
+	it.each(["get", "post"] as const)(
+		"returns 404 for an unknown %s route",
+		async (method) => {
+			await request(createApp())
+				[method]("/unknown")
+				.set("Host", "localhost")
+				.set("Origin", "http://localhost")
+				.expect(404);
+		},
+	);
 });
 
 describe("CSRF protection", () => {
@@ -124,10 +130,14 @@ describe("Password visibility without client-side JavaScript", () => {
 
 			expect(response.headers["cache-control"]).toContain("no-store");
 			expect(response.text).toMatch(
-				new RegExp(`type="${inputType}"[^>]*name="password"[^>]*value="secret"`),
+				new RegExp(
+					`type="${inputType}"[^>]*name="password"[^>]*value="secret"`,
+				),
 			);
 			expect(response.text).toMatch(
-				new RegExp(`value="${nextAction}"[^>]*aria-pressed="${pressed}">${label}</button>`),
+				new RegExp(
+					`value="${nextAction}"[^>]*aria-pressed="${pressed}">${label}</button>`,
+				),
 			);
 			expect(response.text).toContain('value="person@example.test"');
 			expect(response.text).not.toContain("<script");
@@ -158,7 +168,9 @@ describe("Password visibility without client-side JavaScript", () => {
 				.expect(200);
 
 			expect(response.text).toMatch(
-				new RegExp(`type="${inputType}"[^>]*name="password"[^>]*value="secret"`),
+				new RegExp(
+					`type="${inputType}"[^>]*name="password"[^>]*value="secret"`,
+				),
 			);
 			expect(response.text).toMatch(
 				new RegExp(`value="${nextAction}"[^>]*>${label}</button>`),

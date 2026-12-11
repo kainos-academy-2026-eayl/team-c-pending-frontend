@@ -1,0 +1,30 @@
+{% if order.stripeCheckout %}
+{% set checkout = order.stripeCheckout %}
+<p class="text-gray-700 mb-4"><span class="font-semibold">Payment status:</span>
+    {% if checkout.state == "paid" %}Paid
+    {% elif checkout.state == "cancelled" %}Cancelled
+    {% elif checkout.state == "processing" %}Payment processing
+    {% elif checkout.state == "creating" %}Preparing checkout
+    {% elif checkout.state == "open" %}Awaiting payment
+    {% else %}{{ checkout.state | replace("_", " ") | title }}{% endif %}
+</p>
+{% if stripeCheckoutEnabled and checkout.state == "open" %}
+<div class="flex flex-wrap gap-3 mb-4">
+    <form action="/checkout/resume" method="post">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <input type="hidden" name="checkoutID" value="{{ checkout.id }}">
+        <button type="submit" class="px-4 py-2 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium">Resume payment</button>
+    </form>
+    <form action="/checkout/cancel" method="post">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <input type="hidden" name="checkoutID" value="{{ checkout.id }}">
+        <button type="submit" class="px-4 py-2 border border-amber-700 text-amber-700 rounded-md hover:bg-amber-50 font-medium">Cancel checkout and restore basket</button>
+    </form>
+</div>
+{% elif checkout.state == "processing" %}
+<p class="text-gray-600 mb-4">Your payment is being confirmed. Your items remain reserved; do not pay again.</p>
+{% endif %}
+<a class="text-amber-700 hover:text-amber-600" href="/confirmation?checkout={{ checkout.id }}">Check payment status</a>
+{% else %}
+<p class="text-gray-700 mb-4"><span class="font-semibold">Order status:</span> {{ order.status | replace("_", " ") | title }}</p>
+{% endif %}
