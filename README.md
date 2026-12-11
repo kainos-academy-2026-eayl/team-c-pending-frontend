@@ -137,14 +137,12 @@ cancel anything. Older checkout links, or browsers without JavaScript, show a
 manual cancellation button. Closing the Stripe tab without returning leaves the
 reservation until the session expires.
 
-With JavaScript enabled, starting or resuming payment records only its checkout
-ID in that tab's session storage. Browser Back (including cached-page restores)
-or navigating directly back to the shop in the same tab also cancels an unpaid
-checkout and restores the basket. Success/processing returns are not cancelled.
-Another tab does not cancel the payment. Basket and account pages show unfinished
-checkouts with payment status and Resume/Cancel controls, including older sessions
-or browsers without JavaScript. Recovery failures are displayed rather than
-silently leaving a misleading empty basket.
+Browser Back or navigating directly to the shop does not cancel an unpaid
+checkout, including when a tab is duplicated. Basket and account pages show
+unfinished checkouts with payment status and Resume/Cancel controls. Use Cancel
+to release the reservation and restore the basket, or Resume to continue payment.
+Recovery failures are displayed rather than silently leaving a misleading empty
+basket.
 
 Start the frontend from this directory:
 
