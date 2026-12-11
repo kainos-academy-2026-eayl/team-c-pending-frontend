@@ -40,6 +40,33 @@ describe("GET /health", () => {
 		await request(app).get("/health").expect(429);
 	});
 
+	it("limits forwarded clients independently behind Azure ingress", async () => {
+		vi.stubEnv("TRUST_AZURE_INGRESS", "true");
+		vi.stubEnv("ISTEST", "");
+		try {
+			const app = createApp();
+
+			for (let i = 0; i < 500; i++) {
+				await request(app).get("/health").set("X-Forwarded-For", "203.0.113.1").expect(200);
+			}
+
+			await request(app).get("/health").set("X-Forwarded-For", "203.0.113.1").expect(429);
+			await request(app).get("/health").set("X-Forwarded-For", "203.0.113.2").expect(200);
+			await request(app).get("/health").set("X-Forwarded-For", "198.51.100.1, 203.0.113.1").expect(429);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
+	it("does not trust forwarded addresses by default", () => {
+		vi.stubEnv("TRUST_AZURE_INGRESS", "");
+		try {
+			expect(createApp().get("trust proxy")).toBe(false);
+		} finally {
+			vi.unstubAllEnvs();
+		}
+	});
+
 	it("does not contact the backend even when a login cookie is present", async () => {
 		const backendFetch = vi.spyOn(globalThis, "fetch").mockRejectedValue(new Error("Backend unavailable"));
 

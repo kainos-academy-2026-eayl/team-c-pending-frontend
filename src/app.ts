@@ -24,6 +24,10 @@ export function createApp(): Express {
 
 	app.disable("x-powered-by");
 
+	if (process.env.TRUST_AZURE_INGRESS === "true") {
+		app.set("trust proxy", 1);
+	}
+
 	if (!process.env.ISTEST) {
 		app.use(rateLimit({
 			windowMs: 15 * 60 * 1000,
