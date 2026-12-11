@@ -27,12 +27,16 @@ router.post(
 			});
 		}
 
+		if (!req.ip) {
+			return res.status(500).send("Unable to determine client IP");
+		}
+
 		const response = await fetch(`${process.env.API_ADDRESS}/login`, {
 			method: "POST",
 			headers: {
 				"Content-Type": "application/json",
 			},
-			body: JSON.stringify({ email, password }),
+			body: JSON.stringify({ email, password, originalIp: req.ip }),
 		});
 
 		if (!response.ok) {
@@ -49,14 +53,15 @@ router.post(
 		}
 
 		const ResponseFormat = z.object({
-			accessToken: z.string(),
+			success: z.literal(true),
+			token: z.string(),
 		});
 
 		const data = ResponseFormat.parse(await response.json());
 
 		const userResponse = await fetch(`${process.env.API_ADDRESS}/me`, {
 			headers: {
-				Authorization: `Bearer ${data.accessToken}`,
+				Authorization: `Bearer ${data.token}`,
 			},
 		});
 		if (!userResponse.ok) {
@@ -64,7 +69,7 @@ router.post(
 		}
 
 		const user = User.parse(await userResponse.json());
-		res.cookie("JWT_TOKEN", data.accessToken, {
+		res.cookie("JWT_TOKEN", data.token, {
 			httpOnly: true,
 			sameSite: "strict",
 			secure: process.env.NODE_ENV === "production",

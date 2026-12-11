@@ -48,6 +48,10 @@ export function createApp(): Express {
 		});
 	}
 
+	if (process.env.TRUST_AZURE_INGRESS === "true") {
+		app.set("trust proxy", 1);
+	}
+
 	app.disable("x-powered-by");
 
 	app.use((_req, res, next) => {

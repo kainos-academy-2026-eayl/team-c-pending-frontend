@@ -271,6 +271,7 @@ Environment variables are loaded from `.env` by [dotenv](https://github.com/motd
 | Variable | Required | Description |
 | --- | --- | --- |
 | `PORT` | yes | Port the service listens on. The service exits at startup if it is missing or invalid. |
+| `TRUST_AZURE_INGRESS` | no | Set to `true` only when all requests reach the app through Azure Container Apps HTTP ingress. Trusts the one ingress hop and its rightmost forwarded client IP; direct access must not be possible. Defaults to disabled. |
 
 The server binds to `0.0.0.0` so it is reachable from outside a container. Add new variables to both your `.env` and [.env.example](.env.example).
 
