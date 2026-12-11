@@ -1,5 +1,6 @@
+import { isIP } from "node:net";
 import request from "supertest";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createApp } from "../src/app";
 import User from "../src/schemas/user.schema";
 import { generateToken } from "../src/util/csrf";
@@ -96,6 +97,88 @@ describe("CSRF protection", () => {
 			.type("form")
 			.send({ _csrf: anonymousCsrfToken })
 			.expect(403);
+	});
+});
+
+describe("Login", () => {
+	beforeEach(() => {
+		vi.stubEnv("API_ADDRESS", "http://api.example");
+		vi.stubEnv("TRUST_AZURE_INGRESS", "");
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllEnvs();
+	});
+
+	it("sends the client IP and uses the returned token to establish a session", async () => {
+		const backendFetch = vi.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(Response.json({ success: true, token: "test-token" }))
+			.mockResolvedValueOnce(Response.json({
+				firstName: "Ada",
+				lastName: "Lovelace",
+				customerId: 1,
+				email: "ada@example.com",
+				role: "customer",
+				basketCount: 0,
+			}));
+
+		const response = await request(createApp()).post("/login")
+			.set("Host", "localhost")
+			.set("Origin", "http://localhost")
+			.set("X-Forwarded-For", "203.0.113.1")
+			.type("form")
+			.send({ _csrf: anonymousCsrfToken, email: "ada@example.com", password: "password" })
+			.expect(302);
+
+		const [url, options] = backendFetch.mock.calls[0]!;
+		expect(url).toBe("http://api.example/login");
+		expect(options?.method).toBe("POST");
+		const body = JSON.parse(String(options?.body));
+		expect(body).toMatchObject({ email: "ada@example.com", password: "password" });
+		expect(isIP(body.originalIp)).not.toBe(0);
+		expect(body.originalIp).not.toBe("203.0.113.1");
+		expect(backendFetch).toHaveBeenNthCalledWith(2, "http://api.example/me", {
+			headers: { Authorization: "Bearer test-token" },
+		});
+		expect(response.headers.location).toBe("/");
+		expect(response.headers["set-cookie"]).toEqual(
+			expect.arrayContaining([expect.stringContaining("JWT_TOKEN=test-token")]),
+		);
+	});
+
+	it("uses the ingress-provided client IP rather than earlier forwarded addresses", async () => {
+		vi.stubEnv("TRUST_AZURE_INGRESS", "true");
+		const backendFetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({ error: "Incorrect username or password" }, { status: 401 }),
+		);
+
+		await request(createApp()).post("/login")
+			.set("Host", "localhost")
+			.set("Origin", "http://localhost")
+			.set("X-Forwarded-For", "203.0.113.1, 198.51.100.2")
+			.type("form")
+			.send({ _csrf: anonymousCsrfToken, email: "ada@example.com", password: "wrong" })
+			.expect(302);
+
+		const body = JSON.parse(String(backendFetch.mock.calls[0]![1]?.body));
+		expect(body.originalIp).toBe("198.51.100.2");
+	});
+
+	it("displays the backend error for an unsuccessful login", async () => {
+		const backendFetch = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({ error: "Incorrect username or password" }, { status: 401 }),
+		);
+
+		const response = await request(createApp()).post("/login")
+			.set("Host", "localhost")
+			.set("Origin", "http://localhost")
+			.type("form")
+			.send({ _csrf: anonymousCsrfToken, email: "ada@example.com", password: "wrong" })
+			.expect(302);
+
+		expect(response.headers.location).toBe("/login?error=Incorrect%20username%20or%20password");
+		expect(backendFetch).toHaveBeenCalledTimes(1);
 	});
 });
 
