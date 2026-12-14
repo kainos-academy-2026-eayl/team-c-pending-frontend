@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import bodyParser from "body-parser";
 import cookieParser from "cookie-parser";
 import express, { type Express } from "express";
+import { rateLimit } from "express-rate-limit";
 import nunjucks from "nunjucks";
 import { accountController } from "./controllers/account";
 import adminController from "./controllers/admin";
@@ -21,8 +22,6 @@ import registerController from "./controllers/register";
 import stripeWebhookController from "./controllers/stripeWebhook";
 import User from "./schemas/user.schema";
 import { generateToken } from "./util/csrf";
-import { randomBytes } from "crypto";
-import { rateLimit } from "express-rate-limit";
 
 export function createApp(): Express {
 	const app = express();
@@ -61,12 +60,14 @@ export function createApp(): Express {
 	}
 
 	if (!process.env.ISTEST) {
-		app.use(rateLimit({
-			windowMs: 15 * 60 * 1000,
-			limit: 500,
-			standardHeaders: true,
-			ipv6Subnet: 56
-		}));
+		app.use(
+			rateLimit({
+				windowMs: 15 * 60 * 1000,
+				limit: 500,
+				standardHeaders: true,
+				ipv6Subnet: 56,
+			}),
+		);
 	}
 
 	app.use((_req, res, next) => {
@@ -126,7 +127,7 @@ export function createApp(): Express {
 	env.addFilter("pounds", (num, length) => num.toFixed(length || 2));
 
 	const asyncHandler =
-		(fn: (req: express.Request, res: express.Response) => Promise<any>) =>
+		(fn: (req: express.Request, res: express.Response) => Promise<unknown>) =>
 		(req: express.Request, res: express.Response, next: express.NextFunction) =>
 			Promise.resolve(fn(req, res)).catch(next);
 

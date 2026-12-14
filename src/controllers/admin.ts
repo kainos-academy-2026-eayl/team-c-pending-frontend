@@ -147,7 +147,7 @@ router.post(
 			return res.status(400).render("adminPortal.njk", {
 				section: "add-products",
 				values,
-				error: result.error.issues[0]!.message,
+				error: result.error.issues[0]?.message ?? result.error.message,
 			});
 		}
 
@@ -372,7 +372,7 @@ router.post(
 				res,
 				"customers",
 				"error",
-				changes.error.issues[0]!.message,
+				changes.error.issues[0]?.message ?? changes.error.message,
 			);
 		}
 
@@ -488,7 +488,7 @@ router.post(
 				res,
 				"products",
 				"error",
-				changes.error.issues[0]!.message,
+				changes.error.issues[0]?.message ?? changes.error.message,
 			);
 		}
 

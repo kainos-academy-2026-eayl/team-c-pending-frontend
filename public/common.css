@@ -167,6 +167,15 @@ header .links {
 	}
 }
 
+a {
+	color: white;
+	text-decoration: none;
+}
+
+a:hover {
+	text-decoration: underline;
+}
+
 header a {
 	color: white;
 	text-decoration: none;
@@ -246,15 +255,6 @@ main {
 	background-color: darkred;
 	cursor: not-allowed;
 	pointer-events: none;
-}
-
-a {
-	color: white;
-	text-decoration: none;
-}
-
-a:hover {
-	text-decoration: underline;
 }
 
 .space-between {

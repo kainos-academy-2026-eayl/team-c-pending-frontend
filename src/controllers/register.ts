@@ -46,7 +46,7 @@ router.post(
 
 		if (password !== confirmPassword) {
 			return res.redirect(
-				"/register?error=" + encodeURIComponent("Passwords do not match"),
+				`/register?error=${encodeURIComponent("Passwords do not match")}`,
 			);
 		}
 		const response = await fetch(`${process.env.API_ADDRESS}/register`, {
@@ -61,12 +61,12 @@ router.post(
 			if (response.status === 401 || response.status === 409) {
 				const data = ErrorResponse.parse(await response.json());
 				return res.redirect(
-					"/register?error=" + encodeURIComponent(data.error),
+					`/register?error=${encodeURIComponent(data.error)}`,
 				);
 			} else if (response.status === 400) {
 				const data = ValidationError.parse(await response.json());
 				return res.redirect(
-					"/register?error=" + encodeURIComponent(data.issues[0]!.message),
+					`/register?error=${encodeURIComponent(data.issues[0]?.message ?? data.error)}`,
 				);
 			}
 			return res.status(response.status).send("Login failed");

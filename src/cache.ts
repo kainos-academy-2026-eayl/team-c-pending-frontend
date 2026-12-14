@@ -1,7 +1,7 @@
 const cacheMap = new Map<
 	string,
 	{
-		value: any;
+		value: Promise<unknown>;
 		timestamp: number;
 		ttl: number;
 	}

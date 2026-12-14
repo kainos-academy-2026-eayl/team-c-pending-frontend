@@ -48,12 +48,24 @@ describe("GET /health", () => {
 			const app = createApp();
 
 			for (let i = 0; i < 500; i++) {
-				await request(app).get("/health").set("X-Forwarded-For", "203.0.113.1").expect(200);
+				await request(app)
+					.get("/health")
+					.set("X-Forwarded-For", "203.0.113.1")
+					.expect(200);
 			}
 
-			await request(app).get("/health").set("X-Forwarded-For", "203.0.113.1").expect(429);
-			await request(app).get("/health").set("X-Forwarded-For", "203.0.113.2").expect(200);
-			await request(app).get("/health").set("X-Forwarded-For", "198.51.100.1, 203.0.113.1").expect(429);
+			await request(app)
+				.get("/health")
+				.set("X-Forwarded-For", "203.0.113.1")
+				.expect(429);
+			await request(app)
+				.get("/health")
+				.set("X-Forwarded-For", "203.0.113.2")
+				.expect(200);
+			await request(app)
+				.get("/health")
+				.set("X-Forwarded-For", "198.51.100.1, 203.0.113.1")
+				.expect(429);
 		} finally {
 			vi.unstubAllEnvs();
 		}
@@ -184,7 +196,12 @@ describe("Login", () => {
 			})
 			.expect(302);
 
-		const [url, options] = backendFetch.mock.calls[0]!;
+		const loginCall = backendFetch.mock.calls[0];
+		expect(loginCall).toBeDefined();
+		if (!loginCall) {
+			throw new Error("Expected login request");
+		}
+		const [url, options] = loginCall;
 		expect(url).toBe("http://api.example/login");
 		expect(options?.method).toBe("POST");
 		const body = JSON.parse(String(options?.body));
@@ -227,7 +244,7 @@ describe("Login", () => {
 			})
 			.expect(302);
 
-		const body = JSON.parse(String(backendFetch.mock.calls[0]![1]?.body));
+		const body = JSON.parse(String(backendFetch.mock.calls[0]?.[1]?.body));
 		expect(body.originalIp).toBe("198.51.100.2");
 	});
 

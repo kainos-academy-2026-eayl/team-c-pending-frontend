@@ -42,11 +42,11 @@ router.post(
 		if (!response.ok) {
 			if (response.status === 401) {
 				const data = ErrorResponse.parse(await response.json());
-				return res.redirect("/login?error=" + encodeURIComponent(data.error));
+				return res.redirect(`/login?error=${encodeURIComponent(data.error)}`);
 			} else if (response.status === 400) {
 				const data = ValidationError.parse(await response.json());
 				return res.redirect(
-					"/login?error=" + encodeURIComponent(data.issues[0]!.message),
+					`/login?error=${encodeURIComponent(data.issues[0]?.message ?? data.error)}`,
 				);
 			}
 			return res.status(response.status).send("Login failed");
