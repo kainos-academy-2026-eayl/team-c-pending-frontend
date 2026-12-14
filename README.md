@@ -45,6 +45,10 @@ curl http://localhost:3000/health
 
 Use `npm ci` rather than `npm install`. It installs the exact versions recorded in `package-lock.json`, so everyone on the team runs identical dependencies. Use `npm install` only when you are deliberately adding or upgrading a package.
 
+Run frontend tests with `npm test`. Vitest supplies a test-only CSRF secret
+when `CSRF_SECRET` is not set; the running application still requires its own
+secret.
+
 ## Docker
 
 The [Dockerfile](Dockerfile) provides a `development` target and a default
