@@ -1,23 +1,25 @@
 .product-globe.is-animated {
-    display: block;
-    position: relative;
-    height: 168px;
-    padding: 0;
-    isolation: isolate;
-    overflow: clip;
+	display: block;
+	position: relative;
+	height: 168px;
+	padding: 0;
+	isolation: isolate;
+	overflow: clip;
 }
 
 .is-animated .globe-item {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 136px;
-    will-change: transform;
-    transition: transform 600ms ease, visibility 0s;
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 136px;
+	will-change: transform;
+	transition:
+		transform 600ms ease,
+		visibility 0s;
 }
 
 #globe-navigation:not([hidden]) {
-    display: flex;
-    justify-content: center;
-    gap: 4px;
+	display: flex;
+	justify-content: center;
+	gap: 4px;
 }

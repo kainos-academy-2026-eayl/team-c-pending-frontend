@@ -7,7 +7,7 @@
         {% if checkout.state == "cancelled" %}Your checkout was cancelled{% else %}Your payment is being confirmed{% endif %}
     </h2>
     <p class="text-gray-600 mb-8">
-        {% if checkout.state == "cancelled" %}Your items have been returned to your basket.{% else %}Your order is not confirmed yet. Refresh this page to check again.{% endif %}
+        {% if checkout.state == "cancelled" %}{% if checkout.unavailableItems %}An item is no longer available. Your checkout was cancelled, and available items were returned to your basket.{% else %}Available items have been returned to your basket.{% endif %}{% else %}Your order is not confirmed yet. Refresh this page to check again.{% endif %}
     </p>
     {% else %}
     <h2 class="text-3xl font-bold text-gray-900 mb-4">Your order is confirmed</h2>

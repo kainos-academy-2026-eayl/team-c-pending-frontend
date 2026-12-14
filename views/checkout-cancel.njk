@@ -2,20 +2,25 @@
 {% block title %}Cancel checkout{% endblock %}
 {% block content %}
 <main class="max-w-2xl mx-auto px-4 py-12 text-center">
-    <h2 class="text-3xl font-bold text-gray-900 mb-4">Cancel your checkout?</h2>
+    <h2 class="text-3xl font-bold text-gray-900 mb-4">{% if autoCancel %}Returning to your basket{% else %}Cancel your checkout?{% endif %}</h2>
     {% if state == "open" %}
-    <p class="text-gray-600 mb-8">Cancel this checkout to release the reserved stock and return the items to your basket.</p>
-    <form method="post" action="/checkout/cancel">
+    <p class="text-gray-600 mb-8">{% if autoCancel %}Cancelling your checkout and returning the items to your basket.{% else %}Cancel this checkout to release the reserved stock and return the items to your basket.{% endif %}</p>
+    <form id="cancel-checkout-form" method="post" action="/checkout/cancel">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
         <input type="hidden" name="checkoutID" value="{{ checkoutID }}">
-        <button class="inline-block px-6 py-3 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium" type="submit">Cancel checkout</button>
+        <button class="inline-block px-6 py-3 bg-amber-700 text-white rounded-md hover:bg-amber-600 font-medium" type="submit">Cancel checkout and return to basket</button>
     </form>
+    {% if autoCancel %}
+    <script nonce="{{ nonce }}" src="/checkout-cancel.js" defer></script>
+    {% endif %}
     {% elif state == "cancelled" %}
-    <p class="text-gray-600 mb-8">This checkout has already been cancelled and the items returned to your basket.</p>
+    <p class="text-gray-600 mb-8">{% if unavailableItems %}An item is no longer available. Your checkout was cancelled, and available items were returned to your basket.{% else %}This checkout has already been cancelled and available items returned to your basket.{% endif %}</p>
     {% else %}
     <p class="text-gray-600 mb-8">This checkout can no longer be cancelled. Check your order status for updates.</p>
     <a href="/confirmation?checkout={{ checkoutID }}">Check order status</a>
     {% endif %}
+    {% if state != "open" %}
     <a class="inline-block mt-6 text-amber-700" href="/basket">Return to basket</a>
+    {% endif %}
 </main>
 {% endblock %}

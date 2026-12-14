@@ -248,7 +248,7 @@
                         <button class="px-6 py-2 {% if product.hide %}bg-amber-700 hover:bg-amber-600{% else %}bg-red-600 hover:bg-red-700{% endif %} text-white rounded-md font-medium mb-3" type="submit" name="hide" value="{% if product.hide %}false{% else %}true{% endif %}">
                             {% if product.hide %}Add product{% else %}Delete product{% endif %}
                         </button>
-                        <p class="text-sm text-gray-600">Deleting removes the product from browsing and all customers' baskets. Existing orders are unchanged. Adding it again does not restore basket entries.</p>
+                        <p class="text-sm text-gray-600">Deleting removes the product from browsing and all customers' baskets. {% if stripeCheckoutEnabled %}Open unpaid Stripe checkouts containing it will be cancelled; completed orders are unchanged. Hiding is blocked while payment is processing.{% else %}Existing orders are unchanged.{% endif %} Adding it again does not restore basket entries.</p>
                     </form>
                 </fieldset>
             </div>

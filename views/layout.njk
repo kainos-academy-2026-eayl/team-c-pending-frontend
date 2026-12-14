@@ -4,8 +4,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {% if stripeCheckoutEnabled and me %}<meta name="csrf-token" content="{{ csrfToken }}">{% endif %}
     <title>{% block title %}{% endblock %}</title>
     <link rel="stylesheet" href="/css/styles.css">
+    {% if stripeCheckoutEnabled and me %}
+    <script nonce="{{ nonce }}" src="/checkout.js" defer></script>
+    {% endif %}
     {% block head %}{% endblock %}
 </head>
 
