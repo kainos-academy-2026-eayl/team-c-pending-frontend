@@ -1,0 +1,9 @@
+{% extends "layout.njk" %}
+{% block title %}Returning from checkout{% endblock %}
+{% block content %}
+<main class="max-w-2xl mx-auto px-4 py-12 text-center">
+    <h2 class="text-3xl font-bold text-gray-900 mb-4">Returning from checkout</h2>
+    <a id="stripe-return-link" href="{{ returnUrl }}">Continue</a>
+    <script nonce="{{ nonce }}" src="/stripe-return.js" defer></script>
+</main>
+{% endblock %}

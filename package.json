@@ -19,6 +19,7 @@
 	"author": "",
 	"license": "ISC",
 	"devDependencies": {
+		"@biomejs/biome": "2.5.15",
 		"@playwright/test": "^1.64.1",
 		"@tailwindcss/cli": "^4.3.4",
 		"@types/cookie-parser": "^1.4.10",
@@ -27,7 +28,6 @@
 		"@types/node": "26.4.1",
 		"@types/nunjucks": "^3.2.6",
 		"@types/supertest": "^7.2.1",
-		"biome": "^0.3.3",
 		"esbuild": "0.28.2",
 		"supertest": "^7.3.1",
 		"tailwindcss": "^4.3.4",

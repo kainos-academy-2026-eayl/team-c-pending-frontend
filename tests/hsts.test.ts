@@ -32,6 +32,8 @@ it.each(["", "-1", "1.5", "300junk", "Infinity", "9007199254740992"])(
 	"rejects invalid HSTS_MAX_AGE %s at startup",
 	(value) => {
 		vi.stubEnv("HSTS_MAX_AGE", value);
-		expect(createApp).toThrow("HSTS_MAX_AGE must be a non-negative safe integer in seconds");
+		expect(createApp).toThrow(
+			"HSTS_MAX_AGE must be a non-negative safe integer in seconds",
+		);
 	},
 );
