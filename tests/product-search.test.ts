@@ -171,7 +171,11 @@ describe("Product search", () => {
 	it.each(["/products", "/"])(
 		"loads scripts with matching CSP nonces on %s",
 		async (path) => {
-			const originalFetch = apiFetch.getMockImplementation()!;
+			const originalFetch = apiFetch.getMockImplementation();
+			expect(originalFetch).toBeDefined();
+			if (!originalFetch) {
+				throw new Error("Expected API fetch mock implementation");
+			}
 			apiFetch.mockImplementation((...args) => {
 				if (new URL(String(args[0])).pathname === "/products/best-sellers") {
 					return Promise.resolve(Response.json(products));

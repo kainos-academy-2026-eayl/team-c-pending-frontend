@@ -62,8 +62,8 @@ describe("homepage best sellers", () => {
 		const response = await request(createApp()).get("/").expect(200);
 		const section = response.text.match(
 			/<section[^>]*aria-labelledby="best-sellers-title"[\s\S]*?<\/section>/,
-		)![0];
-		const interactiveElements = section.match(/<(?:a|button)\b[^>]*>/g)!;
+		)?.[0];
+		const interactiveElements = section?.match(/<(?:a|button)\b[^>]*>/g) ?? [];
 		expect(interactiveElements).toHaveLength(4);
 		expect(
 			interactiveElements.every((element) => element.includes('tabindex="-1"')),
@@ -222,7 +222,11 @@ describe("homepage best sellers", () => {
 		"reports a %s ranking failure and preserves the catalogue",
 		async (failure) => {
 			const log = vi.spyOn(console, "error").mockImplementation(() => {});
-			const original = fetchMock.getMockImplementation()!;
+			const original = fetchMock.getMockImplementation();
+			expect(original).toBeDefined();
+			if (!original) {
+				throw new Error("Expected fetch mock implementation");
+			}
 			fetchMock.mockImplementation(async (input, init) => {
 				if (String(input).endsWith("best-sellers")) {
 					if (failure === "network") throw new Error("Connection failed");
@@ -437,11 +441,11 @@ describe("product API compatibility", () => {
 					String(item.style.transform).includes("translateX("),
 				),
 			).toBe(true);
-			expect(items[0]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[0]?.style.transform).toContain("translateX(0px) scale(1)");
 			vi.advanceTimersByTime(2999);
 			expect(items.map((item) => item.style.transform)).toEqual(initial);
 			vi.advanceTimersByTime(1);
-			expect(items[1]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[1]?.style.transform).toContain("translateX(0px) scale(1)");
 			vi.advanceTimersByTime(33000);
 			expect(items.map((item) => item.style.transform)).toEqual(initial);
 		});
@@ -449,27 +453,31 @@ describe("product API compatibility", () => {
 		it("pauses on hover without changing product sizes or positions", () => {
 			const { items } = setup();
 			const initial = items.map((item) => item.style.transform);
-			items[1]!.dispatch("pointerenter");
+			items[1]?.dispatch("pointerenter");
 			expect(items.map((item) => item.style.transform)).toEqual(initial);
 			const paused = items.map((item) => item.style.transform);
 			vi.advanceTimersByTime(9000);
 			expect(items.map((item) => item.style.transform)).toEqual(paused);
-			items[1]!.dispatch("pointerleave");
+			items[1]?.dispatch("pointerleave");
 			vi.advanceTimersByTime(3000);
-			expect(items[1]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[1]?.style.transform).toContain("translateX(0px) scale(1)");
 		});
 
 		it("moves outgoing products beyond the edge before hiding them", () => {
 			const { items } = setup();
-			const outgoing = items[10]!;
+			const outgoing = items[10];
+			expect(outgoing).toBeDefined();
+			if (!outgoing) {
+				throw new Error("Expected outgoing product");
+			}
 			expect(outgoing.style.visibility).toBe("visible");
 			vi.advanceTimersByTime(3000);
 			expect(outgoing.style.transform).toContain("translateX(-516px)");
 			expect(outgoing.style.transitionDelay).toBe("0s, 600ms");
 			expect(outgoing.style.opacity).toBeUndefined();
 			expect(outgoing.inert).toBe(true);
-			expect(items[3]!.style.visibility).toBe("visible");
-			expect(items[3]!.style.transitionDelay).toBe("0s, 0s");
+			expect(items[3]?.style.visibility).toBe("visible");
+			expect(items[3]?.style.transitionDelay).toBe("0s, 0s");
 		});
 
 		it.each([307, 343, 652, 760])(
@@ -481,9 +489,9 @@ describe("product API compatibility", () => {
 					.map((item) => {
 						const transform = String(item.style.transform);
 						const x = Number(
-							transform.match(/translateX\(([-+\de.]+)px\)/)![1],
+							transform.match(/translateX\(([-+\de.]+)px\)/)?.[1],
 						);
-						const scale = Number(transform.match(/scale\(([\d.]+)\)/)![1]);
+						const scale = Number(transform.match(/scale\(([\d.]+)\)/)?.[1]);
 						return { left: x - 68 * scale, right: x + 68 * scale };
 					})
 					.sort((a, b) => a.left - b.left);
@@ -491,7 +499,7 @@ describe("product API compatibility", () => {
 					expect(entry.left).toBeGreaterThanOrEqual(-width / 2);
 					expect(entry.right).toBeLessThanOrEqual(width / 2);
 					if (index > 0)
-						expect(entry.left).toBeGreaterThan(bounds[index - 1]!.right);
+						expect(entry.left).toBeGreaterThan(bounds[index - 1]?.right);
 				});
 				const initial = items.map((item) => item.style.transform);
 				for (const selected of visible) {
@@ -506,13 +514,13 @@ describe("product API compatibility", () => {
 
 		it("pauses on keyboard focus, and preserves an explicit pause after focus leaves", () => {
 			const { items, toggle } = setup();
-			items[0]!.dispatch("focusin");
+			items[0]?.dispatch("focusin");
 			vi.advanceTimersByTime(6000);
-			expect(items[0]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[0]?.style.transform).toContain("translateX(0px) scale(1)");
 			toggle.dispatch("click");
-			items[0]!.dispatch("focusout");
+			items[0]?.dispatch("focusout");
 			vi.advanceTimersByTime(6000);
-			expect(items[0]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[0]?.style.transform).toContain("translateX(0px) scale(1)");
 			expect(toggle.attributes["aria-pressed"]).toBe("true");
 			expect(toggle.attributes["aria-label"]).toBe("Resume rotation");
 			expect(toggle.attributes.title).toBe("Resume rotation");
@@ -520,21 +528,21 @@ describe("product API compatibility", () => {
 			toggle.dispatch("click");
 			expect(toggle.attributes["aria-label"]).toBe("Pause rotation");
 			vi.advanceTimersByTime(3000);
-			expect(items[1]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[1]?.style.transform).toContain("translateX(0px) scale(1)");
 		});
 
 		it("supports manual navigation and loops backwards from the first product", () => {
 			const { items, next, previous } = setup();
 			previous.dispatch("click");
-			expect(items[11]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[11]?.style.transform).toContain("translateX(0px) scale(1)");
 			next.dispatch("click");
-			expect(items[0]!.style.transform).toContain("translateX(0px) scale(1)");
+			expect(items[0]?.style.transform).toContain("translateX(0px) scale(1)");
 		});
 
 		it("shows three products on mobile and removes hidden products from keyboard interaction", () => {
 			const { items } = setup(12, false, 343);
 			expect(items.filter((item) => !item.inert)).toHaveLength(3);
-			expect(items[2]!.style.visibility).toBe("hidden");
+			expect(items[2]?.style.visibility).toBe("hidden");
 		});
 
 		it.each([

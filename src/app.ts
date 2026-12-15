@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import bodyParser from "body-parser";
 import cookieParser from "cookie-parser";
 import express, { type Express } from "express";
+import { rateLimit } from "express-rate-limit";
 import nunjucks from "nunjucks";
 import { accountController } from "./controllers/account";
 import adminController from "./controllers/admin";
@@ -53,6 +54,21 @@ export function createApp(): Express {
 	}
 
 	app.disable("x-powered-by");
+
+	if (process.env.TRUST_AZURE_INGRESS === "true") {
+		app.set("trust proxy", 1);
+	}
+
+	if (!process.env.ISTEST) {
+		app.use(
+			rateLimit({
+				windowMs: 15 * 60 * 1000,
+				limit: 500,
+				standardHeaders: true,
+				ipv6Subnet: 56,
+			}),
+		);
+	}
 
 	app.use((_req, res, next) => {
 		res.setHeader("Referrer-Policy", "same-origin");
@@ -111,7 +127,7 @@ export function createApp(): Express {
 	env.addFilter("pounds", (num, length) => num.toFixed(length || 2));
 
 	const asyncHandler =
-		(fn: (req: express.Request, res: express.Response) => Promise<any>) =>
+		(fn: (req: express.Request, res: express.Response) => Promise<unknown>) =>
 		(req: express.Request, res: express.Response, next: express.NextFunction) =>
 			Promise.resolve(fn(req, res)).catch(next);
 

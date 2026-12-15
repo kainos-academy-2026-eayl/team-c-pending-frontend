@@ -81,8 +81,12 @@ export const productsController = async (req: Request, res: Response) => {
 						];
 						for (let index = remaining.length - 1; index > 0; index--) {
 							const randomIndex = Math.floor(Math.random() * (index + 1));
-							const current = remaining[index]!;
-							remaining[index] = remaining[randomIndex]!;
+							const current = remaining[index];
+							const swapped = remaining[randomIndex];
+							if (current === undefined || swapped === undefined) {
+								throw new Error("Cannot shuffle a missing product");
+							}
+							remaining[index] = swapped;
 							remaining[randomIndex] = current;
 						}
 						return globalThis.Response.json([

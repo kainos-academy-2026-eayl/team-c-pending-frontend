@@ -15,11 +15,17 @@ const normalizeProduct = ({
 	productID,
 	id,
 	...product
-}: z.infer<typeof ProductFields>) => ({
-	...product,
-	productID: productID ?? id!,
-	id: productID ?? id!,
-});
+}: z.infer<typeof ProductFields>) => {
+	const normalizedId = productID ?? id;
+	if (normalizedId === undefined) {
+		throw new Error("Product must have either productID or id");
+	}
+	return {
+		...product,
+		productID: normalizedId,
+		id: normalizedId,
+	};
+};
 
 const Product = ProductFields.refine(
 	(data) => data.productID !== undefined || data.id !== undefined,

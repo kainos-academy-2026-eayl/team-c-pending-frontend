@@ -565,12 +565,12 @@ describe("Admin sections", () => {
 			...response.text.matchAll(/<fieldset>([\s\S]*?)<\/fieldset>/g),
 		];
 		expect(productBoxes).toHaveLength(2);
-		expect(productBoxes[0]![1]).toContain("ProductID: 2");
-		expect(productBoxes[0]![1]).toContain("/admin/products/2/visibility?");
-		expect(productBoxes[0]![1]).toContain('name="hide" value="true"');
-		expect(productBoxes[1]![1]).toContain("ProductID: 10");
-		expect(productBoxes[1]![1]).toContain("/admin/products/10/visibility?");
-		expect(productBoxes[1]![1]).toContain('name="hide" value="false"');
+		expect(productBoxes[0]?.[1]).toContain("ProductID: 2");
+		expect(productBoxes[0]?.[1]).toContain("/admin/products/2/visibility?");
+		expect(productBoxes[0]?.[1]).toContain('name="hide" value="true"');
+		expect(productBoxes[1]?.[1]).toContain("ProductID: 10");
+		expect(productBoxes[1]?.[1]).toContain("/admin/products/10/visibility?");
+		expect(productBoxes[1]?.[1]).toContain('name="hide" value="false"');
 	});
 
 	it("shows add/delete visibility controls inside each product box", async () => {
@@ -595,14 +595,15 @@ describe("Admin sections", () => {
 		];
 		expect(productBoxes).toHaveLength(products.length);
 		for (const [index, box] of productBoxes.entries()) {
-			const content = box[1]!;
-			expect(content).toContain(`ProductID: ${products[index]!.productID}`);
+			const content = box[1];
+			expect(content).toBeDefined();
+			expect(content).toContain(`ProductID: ${products[index]?.productID}`);
 			expect(content).toContain("Save product");
 			expect(content).toContain(
-				`/admin/products/${products[index]!.productID}/visibility?`,
+				`/admin/products/${products[index]?.productID}/visibility?`,
 			);
 			expect(content).toContain(
-				products[index]!.hide ? "Add product" : "Delete product",
+				products[index]?.hide ? "Add product" : "Delete product",
 			);
 			expect(content).toContain("Deleting removes the product from browsing");
 			expect(content.match(/<form\b/g)).toHaveLength(2);

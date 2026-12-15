@@ -1,11 +1,13 @@
-import crypto from "crypto";
+import crypto from "node:crypto";
 import type { Request, Response } from "express";
 
-const CSRF_SECRET = process.env.CSRF_SECRET;
-
-if (!CSRF_SECRET) {
-	throw new Error("CSRF_SECRET is not defined");
-}
+const CSRF_SECRET = (() => {
+	const secret = process.env.CSRF_SECRET;
+	if (!secret) {
+		throw new Error("CSRF_SECRET is not defined");
+	}
+	return secret;
+})();
 
 export function generateToken(jwt: string): string {
 	const timestamp = Date.now();
@@ -13,7 +15,7 @@ export function generateToken(jwt: string): string {
 		timestamp +
 			"." +
 			crypto
-				.createHmac("sha256", CSRF_SECRET!)
+				.createHmac("sha256", CSRF_SECRET)
 				.update(jwt + timestamp)
 				.digest("hex"),
 	);
@@ -49,7 +51,7 @@ export function verify(jwt: string, token: string): boolean {
 	}
 
 	const expected = crypto
-		.createHmac("sha256", CSRF_SECRET!)
+		.createHmac("sha256", CSRF_SECRET)
 		.update(jwt + timestamp)
 		.digest();
 	const actual = Buffer.from(hash, "hex");
@@ -60,8 +62,8 @@ export function verify(jwt: string, token: string): boolean {
 }
 
 export function protectCSRF(
-	handler: (req: Request, res: Response) => any,
-): (req: Request, res: Response) => any {
+	handler: (req: Request, res: Response) => unknown,
+): (req: Request, res: Response) => unknown {
 	return (req: Request, res: Response) => {
 		const origin = req.get("Origin");
 		const referer = req.get("Referer");
