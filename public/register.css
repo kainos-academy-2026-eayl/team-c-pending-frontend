@@ -1,0 +1,85 @@
+.registration-errors {
+	margin-bottom: 1rem;
+	padding: 0.75rem 1rem;
+	border-left: 4px solid #b91c1c;
+	background: #fef2f2;
+	color: #991b1b;
+}
+
+.registration-errors ul {
+	list-style: disc;
+	padding-left: 1.25rem;
+}
+
+.password-fields {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	column-gap: 0.5rem;
+}
+
+.password-label {
+	grid-area: 1 / 1 / 2 / 3;
+}
+
+#password {
+	grid-area: 2 / 1;
+	min-width: 0;
+}
+
+.password-toggle {
+	grid-area: 2 / 2;
+}
+
+.confirm-password-label {
+	grid-area: 4 / 1 / 5 / 3;
+	margin-top: 1rem;
+}
+
+#confirm-password {
+	grid-area: 5 / 1;
+	min-width: 0;
+}
+
+.confirm-password-toggle {
+	grid-area: 5 / 2;
+}
+
+.password-criteria {
+	grid-area: 3 / 1 / 4 / 3;
+	max-height: 15rem;
+	overflow: hidden;
+	margin-top: 0.5rem;
+	color: #4b5563;
+	font-size: 0.875rem;
+	opacity: 1;
+	transition:
+		opacity 180ms ease,
+		max-height 180ms ease,
+		margin 180ms ease;
+}
+
+.password-criteria.is-hidden {
+	max-height: 0;
+	margin-top: 0;
+	opacity: 0;
+	visibility: hidden;
+}
+
+.password-criteria p {
+	font-weight: 600;
+}
+
+.password-criteria ul {
+	list-style: disc;
+	padding-left: 1.25rem;
+}
+
+.password-criteria input {
+	accent-color: #b45309;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.password-criteria {
+		transition: none;
+	}
+}

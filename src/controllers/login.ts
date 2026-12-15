@@ -10,7 +10,10 @@ const router = Router();
 
 router.get("/", (req: Request, res: Response) => {
 	const error = req.query.error as string | undefined;
-	res.render("login.njk", { error });
+	res.render("login.njk", {
+		error,
+		registrationSubmitted: req.query.registration === "submitted",
+	});
 });
 
 router.post(

@@ -5,6 +5,11 @@
 <main class="max-w-md mx-auto mt-12 px-4 py-8 bg-white rounded-lg shadow-md">
     <form method="POST" action="/login">
         <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        {# Make Enter submit the form instead of the password visibility button. #}
+        <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+        {% if registrationSubmitted %}
+        <p role="status" class="text-gray-700 mb-4">If registration can be completed, you can sign in. If you already have an account, use your existing credentials.</p>
+        {% endif %}
         {% if error %}
         <p class="text-red-600 mb-4">{{ error }}</p>
         {% endif %}
