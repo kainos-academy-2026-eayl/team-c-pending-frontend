@@ -49,6 +49,15 @@ Run frontend tests with `npm test`. Vitest supplies a test-only CSRF secret
 when `CSRF_SECRET` is not set; the running application still requires its own
 secret.
 
+## Registration rollout
+
+Deploy this frontend before the backend registration change. It accepts both the
+legacy registration responses and the new neutral response, and always directs
+users to sign in separately. The legacy backend still reveals duplicate emails
+through its API until the backend update is deployed. After updating the backend,
+verify registration and sign-in, then remove the legacy compatibility in a
+follow-up change. Do not deploy the new backend with the old frontend.
+
 ## Docker
 
 The [Dockerfile](Dockerfile) provides a `development` target and a default

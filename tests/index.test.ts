@@ -282,6 +282,9 @@ describe("Password visibility without client-side JavaScript", () => {
 		const app = createApp();
 		const initial = await request(app).get("/login").expect(200);
 		expect(initial.text).toContain('value="show"');
+		expect(initial.text).toMatch(
+			/<form method="POST" action="\/login"[\s\S]*?<button type="submit" hidden aria-hidden="true" tabindex="-1"><\/button>/,
+		);
 
 		for (const [action, inputType, nextAction, label, pressed] of [
 			["show", "text", "hide", "Hide", "true"],
@@ -348,7 +351,7 @@ describe("Password visibility without client-side JavaScript", () => {
 				new RegExp(`value="${nextAction}"[^>]*>${label}</button>`),
 			);
 			expect(response.headers["cache-control"]).toContain("no-store");
-			expect(response.text).not.toContain("<script");
+			expect(response.text).toContain('src="/register.js"');
 		}
 	});
 
@@ -377,6 +380,169 @@ describe("Password visibility without client-side JavaScript", () => {
 			/type="text"[^>]*name="confirm-password"[^>]*value="secret-confirm"/,
 		);
 		expect(response.text).toContain('value="hide-confirm-password"');
-		expect(response.text).not.toContain("<script");
+		expect(response.text).toContain('src="/register.js"');
+	});
+});
+
+describe("Registration validation", () => {
+	beforeEach(() => vi.stubEnv("API_ADDRESS", "http://api.example"));
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllEnvs();
+	});
+
+	it("orders the password fields before their controls and defaults Enter to registration", async () => {
+		const response = await request(createApp()).get("/register").expect(200);
+		const html = response.text;
+		expect(html.indexOf('name="password"')).toBeLessThan(
+			html.indexOf('name="confirm-password"'),
+		);
+		expect(html.indexOf('name="confirm-password"')).toBeLessThan(
+			html.indexOf('data-test-id="show-password"'),
+		);
+		expect(html.indexOf('data-test-id="show-password"')).toBeLessThan(
+			html.indexOf('data-test-id="show-confirm-password"'),
+		);
+		expect(html).toMatch(
+			/<form method="POST" action="\/register"[\s\S]*?<button type="submit" hidden aria-hidden="true" tabindex="-1"><\/button>/,
+		);
+	});
+
+	it("keeps the byte limit even though it is not shown in the checklist", async () => {
+		const app = createApp();
+		const form = await request(app).get("/register").expect(200);
+		expect(form.text).not.toContain("No more than 72 UTF-8 bytes");
+		const password = `Example1!${"a".repeat(64)}`;
+		const response = await request(app)
+			.post("/register")
+			.type("form")
+			.send({
+				_csrf: anonymousCsrfToken,
+				"first-name": "Pat",
+				"last-name": "Example",
+				email: "person@example.test",
+				password,
+				"confirm-password": password,
+			})
+			.expect(400);
+		expect(response.text).toContain("Password must be at most 72 UTF-8 bytes");
+	});
+
+	it("shows all validation errors together without creating an account", async () => {
+		const backendFetch = vi.spyOn(globalThis, "fetch");
+		const response = await request(createApp())
+			.post("/register")
+			.type("form")
+			.send({
+				_csrf: anonymousCsrfToken,
+				"first-name": "Pat",
+				"last-name": "Example",
+				email: "invalid",
+				password: "short",
+				"confirm-password": "different",
+			})
+			.expect(400);
+
+		expect(response.text).toContain("Enter a valid email address");
+		expect(response.text).toContain("Password must be at least 8 characters");
+		expect(response.text).toContain(
+			"Password must include an uppercase letter",
+		);
+		expect(response.text).toContain("Passwords do not match");
+		expect(response.text).not.toContain('value="short"');
+		expect(backendFetch).not.toHaveBeenCalled();
+	});
+
+	it("does not proxy an email availability lookup", async () => {
+		const backendFetch = vi.spyOn(globalThis, "fetch");
+		await request(createApp())
+			.post("/register/email")
+			.type("form")
+			.send({ email: "person@example.test", _csrf: anonymousCsrfToken })
+			.expect(404);
+		expect(backendFetch).not.toHaveBeenCalled();
+	});
+
+	it("redirects to sign-in without issuing a session for a neutral response", async () => {
+		const backendFetch = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(
+				Response.json(
+					{ message: "If registration can be completed, you can sign in." },
+					{ status: 202 },
+				),
+			);
+		const response = await request(createApp())
+			.post("/register")
+			.type("form")
+			.send({
+				_csrf: anonymousCsrfToken,
+				"first-name": "Pat",
+				"last-name": "Example",
+				email: "person@example.test",
+				password: "Example1!",
+				"confirm-password": "Example1!",
+			})
+			.expect(302);
+		expect(response.headers.location).toBe("/login?registration=submitted");
+		expect(response.headers["set-cookie"]).toBeUndefined();
+		expect(backendFetch).toHaveBeenCalledOnce();
+		expect(backendFetch.mock.calls[0]?.[0]).toBe("http://api.example/register");
+		const login = await request(createApp())
+			.get(response.headers.location)
+			.expect(200);
+		expect(login.text).toContain(
+			"If registration can be completed, you can sign in.",
+		);
+	});
+
+	it.each([
+		{ status: 201, body: { accessToken: "legacy-token" } },
+		{
+			status: 409,
+			body: { error: "An account with this email already exists" },
+		},
+	])(
+		"handles a legacy backend $status response without creating a session",
+		async ({ status, body }) => {
+			vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+				Response.json(body, { status }),
+			);
+			const response = await request(createApp())
+				.post("/register")
+				.type("form")
+				.send({
+					_csrf: anonymousCsrfToken,
+					"first-name": "Pat",
+					"last-name": "Example",
+					email: "person@example.test",
+					password: "Example1!",
+					"confirm-password": "Example1!",
+				})
+				.expect(302);
+			expect(response.headers.location).toBe("/login?registration=submitted");
+			expect(response.headers["set-cookie"]).toBeUndefined();
+			expect(response.headers["cache-control"]).toContain("no-store");
+		},
+	);
+
+	it("does not treat an unrelated legacy conflict as a successful registration", async () => {
+		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+			Response.json({ error: "Another conflict occurred" }, { status: 409 }),
+		);
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const response = await request(createApp())
+			.post("/register")
+			.type("form")
+			.send({
+				_csrf: anonymousCsrfToken,
+				"first-name": "Pat",
+				"last-name": "Example",
+				email: "person@example.test",
+				password: "Example1!",
+				"confirm-password": "Example1!",
+			})
+			.expect(502);
+		expect(response.text).not.toContain("Another conflict occurred");
 	});
 });
