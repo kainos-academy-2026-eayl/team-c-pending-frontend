@@ -120,7 +120,7 @@ describe("Unmatched routes", () => {
 		"returns 404 for an unknown %s route",
 		async (method) => {
 			await request(createApp())
-				[method]("/unknown")
+			[method]("/unknown")
 				.set("Host", "localhost")
 				.set("Origin", "http://localhost")
 				.expect(404);
@@ -274,6 +274,236 @@ describe("Login", () => {
 			"/login?error=Incorrect%20username%20or%20password",
 		);
 		expect(backendFetch).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("Google sign-in", () => {
+	beforeEach(() => {
+		vi.stubEnv("API_ADDRESS", "http://api.example");
+		vi.stubEnv("GOOGLE_CLIENT_ID", "google-client-id");
+		vi.stubEnv(
+			"GOOGLE_REDIRECT_URI",
+			"http://localhost:3001/auth/google/callback",
+		);
+	});
+
+	afterEach(() => {
+		vi.restoreAllMocks();
+		vi.unstubAllEnvs();
+	});
+
+	it("offers Google sign-in and starts an OAuth flow with state, nonce and PKCE", async () => {
+		const app = createApp();
+		const login = await request(app).get("/login").expect(200);
+		const register = await request(app).get("/register").expect(200);
+		expect(login.text).toContain('href="/auth/google"');
+		expect(register.text).toContain('href="/auth/google"');
+
+		const response = await request(app).get("/auth/google").expect(302);
+		const authorizationUrl = new URL(response.headers.location);
+		expect(authorizationUrl.origin).toBe("https://accounts.google.com");
+		expect(authorizationUrl.searchParams.get("client_id")).toBe(
+			"google-client-id",
+		);
+		expect(authorizationUrl.searchParams.get("state")).toMatch(/^[\w-]{43}$/);
+		expect(authorizationUrl.searchParams.get("nonce")).toMatch(/^[\w-]{43}$/);
+		expect(authorizationUrl.searchParams.get("code_challenge_method")).toBe(
+			"S256",
+		);
+		expect(response.headers["set-cookie"]).toEqual(
+			expect.arrayContaining([
+				expect.stringContaining("GOOGLE_OAUTH_STATE="),
+				expect.stringContaining("HttpOnly"),
+				expect.stringContaining("SameSite=Lax"),
+			]),
+		);
+	});
+
+	it("rejects a callback whose state does not match the signed cookie", async () => {
+		const backendFetch = vi.spyOn(globalThis, "fetch");
+		const start = await request(createApp()).get("/auth/google").expect(302);
+		const cookieHeader = start.headers["set-cookie"]?.find((value: string) =>
+			value.startsWith("GOOGLE_OAUTH_STATE="),
+		);
+		if (!cookieHeader) {
+			throw new Error("Expected Google OAuth state cookie");
+		}
+		const cookie = cookieHeader.split(";")[0];
+		if (!cookie) {
+			throw new Error("Google OAuth state cookie is empty");
+		}
+
+		const callback = await request(createApp())
+			.get("/auth/google/callback?code=authorization-code&state=wrong-state")
+			.set("Cookie", cookie)
+			.expect(302);
+
+		expect(callback.headers.location).toContain("/login?error=");
+		expect(backendFetch).not.toHaveBeenCalled();
+	});
+
+	it("shows a clear message when the user cancels Google authorization", async () => {
+		const backendFetch = vi.spyOn(globalThis, "fetch");
+		const start = await request(createApp()).get("/auth/google").expect(302);
+		const authorizationUrl = new URL(start.headers.location);
+		const cookieHeader = start.headers["set-cookie"]?.find((value: string) =>
+			value.startsWith("GOOGLE_OAUTH_STATE="),
+		);
+		if (!cookieHeader) {
+			throw new Error("Expected Google OAuth state cookie");
+		}
+		const cookie = cookieHeader.split(";")[0];
+		if (!cookie) {
+			throw new Error("Google OAuth state cookie is empty");
+		}
+
+		const callback = await request(createApp())
+			.get(
+				`/auth/google/callback?error=access_denied&state=${authorizationUrl.searchParams.get("state")}`,
+			)
+			.set("Cookie", cookie)
+			.expect(302);
+
+		expect(callback.headers.location).toContain(
+			"Google%20sign-in%20was%20cancelled",
+		);
+		expect(backendFetch).not.toHaveBeenCalled();
+	});
+
+	it("exchanges a validated callback and establishes the existing website session", async () => {
+		const backendFetch = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(
+				Response.json({ success: true, token: "website-token" }),
+			)
+			.mockResolvedValueOnce(
+				Response.json({
+					firstName: "Ada",
+					lastName: "Lovelace",
+					customerId: 1,
+					email: "ada@example.com",
+					role: "customer",
+					basketCount: 0,
+				}),
+			);
+		const start = await request(createApp()).get("/auth/google").expect(302);
+		const authorizationUrl = new URL(start.headers.location);
+		const cookieHeader = start.headers["set-cookie"]?.find((value: string) =>
+			value.startsWith("GOOGLE_OAUTH_STATE="),
+		);
+		if (!cookieHeader) {
+			throw new Error("Expected Google OAuth state cookie");
+		}
+		const cookie = cookieHeader.split(";")[0];
+		if (!cookie) {
+			throw new Error("Google OAuth state cookie is empty");
+		}
+
+		const callback = await request(createApp())
+			.get(
+				`/auth/google/callback?code=authorization-code&state=${authorizationUrl.searchParams.get("state")}`,
+			)
+			.set("Cookie", cookie)
+			.expect(302);
+
+		expect(callback.headers.location).toBe("/");
+		expect(callback.headers["set-cookie"]).toEqual(
+			expect.arrayContaining([
+				expect.stringContaining("JWT_TOKEN=website-token"),
+			]),
+		);
+		expect(backendFetch).toHaveBeenNthCalledWith(
+			1,
+			"http://api.example/auth/google",
+			expect.objectContaining({
+				method: "POST",
+				body: expect.stringContaining('"code":"authorization-code"'),
+			}),
+		);
+		expect(backendFetch).toHaveBeenNthCalledWith(2, "http://api.example/me", {
+			headers: { Authorization: "Bearer website-token" },
+		});
+	});
+
+	it("reauthenticates a password account before linking its Google identity", async () => {
+		const user = {
+			firstName: "Ada",
+			lastName: "Lace",
+			customerId: 7,
+			email: "ada@example.com",
+			role: "customer",
+			basketCount: 0,
+		};
+		const backendFetch = vi
+			.spyOn(globalThis, "fetch")
+			.mockResolvedValueOnce(Response.json(user))
+			.mockResolvedValueOnce(
+				Response.json({ success: true, token: "reauthenticated-token" }),
+			)
+			.mockResolvedValueOnce(Response.json(user))
+			.mockResolvedValueOnce(Response.json({ success: true }));
+
+		const start = await request(createApp())
+			.post("/auth/google/link")
+			.set("Host", "localhost")
+			.set("Origin", "http://localhost")
+			.set("Cookie", "JWT_TOKEN=existing-token")
+			.type("form")
+			.send({
+				_csrf: generateToken("existing-token"),
+				password: "correct-password",
+			})
+			.expect(302);
+		const authorizationUrl = new URL(start.headers.location);
+		const stateCookie = start.headers["set-cookie"]?.find((value: string) =>
+			value.startsWith("GOOGLE_OAUTH_STATE="),
+		);
+		if (!stateCookie) {
+			throw new Error("Expected Google OAuth state cookie");
+		}
+		const cookie = stateCookie.split(";")[0];
+		if (!cookie) {
+			throw new Error("Google OAuth state cookie is empty");
+		}
+		expect(backendFetch).toHaveBeenNthCalledWith(
+			2,
+			"http://api.example/login",
+			expect.objectContaining({
+				method: "POST",
+				body: expect.stringContaining('"password":"correct-password"'),
+			}),
+		);
+
+		const callback = await request(createApp())
+			.get(
+				`/auth/google/callback?code=link-code&state=${authorizationUrl.searchParams.get("state")}`,
+			)
+			.set("Cookie", `${cookie}; JWT_TOKEN=existing-token`)
+			.expect(302);
+
+		expect(callback.headers.location).toBe("/account?google=linked");
+		expect(callback.headers["set-cookie"]).toEqual(
+			expect.arrayContaining([
+				expect.stringContaining("JWT_TOKEN=reauthenticated-token"),
+			]),
+		);
+		expect(backendFetch).toHaveBeenNthCalledWith(
+			4,
+			"http://api.example/auth/google/link",
+			expect.objectContaining({
+				headers: expect.objectContaining({
+					Authorization: "Bearer reauthenticated-token",
+				}),
+			}),
+		);
+	});
+
+	it("does not offer or start Google sign-in without frontend configuration", async () => {
+		vi.stubEnv("GOOGLE_CLIENT_ID", "");
+		vi.stubEnv("GOOGLE_REDIRECT_URI", "");
+		const login = await request(createApp()).get("/login").expect(200);
+		expect(login.text).not.toContain('href="/auth/google"');
+		await request(createApp()).get("/auth/google").expect(503);
 	});
 });
 
@@ -530,7 +760,7 @@ describe("Registration validation", () => {
 		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
 			Response.json({ error: "Another conflict occurred" }, { status: 409 }),
 		);
-		vi.spyOn(console, "error").mockImplementation(() => {});
+		vi.spyOn(console, "error").mockImplementation(() => { });
 		const response = await request(createApp())
 			.post("/register")
 			.type("form")

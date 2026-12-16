@@ -26,6 +26,8 @@ export const accountController = async (req: Request, res: Response) => {
 			lastName: user.lastName,
 			email: user.email,
 			customerId: user.customerId,
+			error: typeof req.query.error === "string" ? req.query.error : undefined,
+			googleLinked: req.query.google === "linked",
 		});
 	} else {
 		res.redirect("/login");

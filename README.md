@@ -58,6 +58,16 @@ through its API until the backend update is deployed. After updating the backend
 verify registration and sign-in, then remove the legacy compatibility in a
 follow-up change. Do not deploy the new backend with the old frontend.
 
+## Google sign-in
+
+Set `GOOGLE_CLIENT_ID` and `GOOGLE_REDIRECT_URI` in the frontend environment.
+The redirect URI must be the exact public URL ending in
+`/auth/google/callback`. Configure the matching client ID and redirect URI, plus
+`GOOGLE_CLIENT_SECRET`, in the backend environment. Keep the client secret out
+of the frontend and source control. For Docker Compose, provide the client ID
+and redirect URI in the workspace `.env`; keep the secret in the backend's
+environment file.
+
 ## Docker
 
 The [Dockerfile](Dockerfile) provides a `development` target and a default
