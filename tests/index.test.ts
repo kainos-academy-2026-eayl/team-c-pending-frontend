@@ -121,7 +121,7 @@ describe("Unmatched routes", () => {
 		"returns 404 for an unknown %s route",
 		async (method) => {
 			await request(createApp())
-			[method]("/unknown")
+				[method]("/unknown")
 				.set("Host", "localhost")
 				.set("Origin", "http://localhost")
 				.expect(404);
@@ -801,7 +801,7 @@ describe("Registration validation", () => {
 		vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
 			Response.json({ error: "Another conflict occurred" }, { status: 409 }),
 		);
-		vi.spyOn(console, "error").mockImplementation(() => { });
+		vi.spyOn(console, "error").mockImplementation(() => {});
 		const response = await request(createApp())
 			.post("/register")
 			.type("form")
