@@ -90,7 +90,10 @@ function signInError(res: Response, message: string) {
 
 function flowError(res: Response, message: string, isLinkFlow: boolean) {
 	const destination = isLinkFlow ? "/account" : "/login";
-	return res.redirect(`${destination}?error=${encodeURIComponent(message)}`);
+	const returnUrl = `${destination}?error=${encodeURIComponent(message)}`;
+	return isLinkFlow
+		? res.render("google-return.njk", { returnUrl })
+		: res.redirect(returnUrl);
 }
 
 router.get("/", (_req: Request, res: Response) => {
@@ -234,7 +237,9 @@ router.get("/callback", async (req: Request, res: Response) => {
 			sameSite: "strict",
 			secure: process.env.NODE_ENV === "production",
 		});
-		return res.redirect("/account?google=linked");
+		return res.render("google-return.njk", {
+			returnUrl: "/account?google=linked",
+		});
 	}
 
 	const data = apiAuthResponse.parse(await response.json());
@@ -254,7 +259,9 @@ router.get("/callback", async (req: Request, res: Response) => {
 		sameSite: "strict",
 		secure: process.env.NODE_ENV === "production",
 	});
-	return res.redirect(user.role === "admin" ? "/admin" : "/");
+	return res.render("google-return.njk", {
+		returnUrl: user.role === "admin" ? "/admin" : "/",
+	});
 });
 
 export default router;
