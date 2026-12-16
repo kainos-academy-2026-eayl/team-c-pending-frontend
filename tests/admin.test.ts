@@ -85,7 +85,7 @@ afterEach(() => {
 });
 
 describe("Admin sections", () => {
-	it("allows editing a product with a locally hosted image", async () => {
+	it("allows editing products with local, external, or empty image paths", async () => {
 		apiFetch.mockImplementation(async (input) => {
 			const path = new URL(String(input)).pathname;
 			if (path === "/me") return Response.json(user);
@@ -93,6 +93,7 @@ describe("Admin sections", () => {
 				return Response.json([
 					{ ...products[0], image: "/telescopic-fork.png" },
 					{ ...products[1], image: "https://example.com/image.png" },
+					products[2],
 				]);
 			throw new Error(`Unexpected API request: ${path}`);
 		});
@@ -104,7 +105,10 @@ describe("Admin sections", () => {
 			'id="product-image-1" name="image" type="text" value="/telescopic-fork.png"',
 		);
 		expect(response.text).toContain(
-			'id="product-image-2" name="image" type="url" value="https://example.com/image.png"',
+			'id="product-image-2" name="image" type="text" value="https://example.com/image.png"',
+		);
+		expect(response.text).toContain(
+			'id="product-image-3" name="image" type="text" value=""',
 		);
 	});
 
