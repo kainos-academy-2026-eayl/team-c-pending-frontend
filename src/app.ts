@@ -10,6 +10,7 @@ import adminController from "./controllers/admin";
 import basketController from "./controllers/basket";
 import checkoutController from "./controllers/checkout";
 import { confirmationController } from "./controllers/confirmation";
+import googleAuthController from "./controllers/googleAuth";
 import { healthController } from "./controllers/health";
 import loginController from "./controllers/login";
 import { logoutController } from "./controllers/logout";
@@ -88,6 +89,9 @@ export function createApp(): Express {
 	app.use(async (req, res, next) => {
 		res.locals.stripeCheckoutEnabled =
 			process.env.STRIPE_CHECKOUT_ENABLED === "true";
+		res.locals.googleSignInEnabled = Boolean(
+			process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_REDIRECT_URI,
+		);
 		if (req.cookies.JWT_TOKEN) {
 			const token = req.cookies.JWT_TOKEN;
 			const me = await fetch(`${process.env.API_ADDRESS}/me`, {
@@ -133,6 +137,7 @@ export function createApp(): Express {
 
 	app.use("/login", loginController);
 	app.use("/register", registerController);
+	app.use("/auth/google", googleAuthController);
 	app.get("/password-reset", passwordResetController);
 
 	app.use("/checkout", checkoutController);
